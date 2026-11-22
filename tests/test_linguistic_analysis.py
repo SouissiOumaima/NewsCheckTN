@@ -2227,3 +2227,103 @@ def test_inv_run_rules_without_text(tmp_path, monkeypatch):
                for cat in x["triggers_avant"] + x["triggers_apres"])
     dump = json.dumps(out, ensure_ascii=False) + inv.to_markdown(out) + json.dumps(csv_rows)
     assert _no_text(dump)
+
+
+def test_calibration_ece_brier_and_baselines():
+    cal = _load_mesure("calibration")
+    # score parfaitement calibré : 25 % de justes à 0.25, 75 % à 0.75
+    conf = [0.25] * 400 + [0.75] * 400
+    ok = [True] * 100 + [False] * 300 + [True] * 300 + [False] * 100
+    for bins in (cal.bins_equal_width(conf), cal.bins_equal_mass(conf), cal.bins_by_value(conf)):
+        assert cal.ece_mce(conf, ok, bins)[0] == pytest.approx(0.0, abs=1e-12)
+    rng = random.Random(7)
+    conf = [rng.random() for _ in range(20000)]
+    ok = [rng.random() < c for c in conf]
+    assert cal.ece_mce(conf, ok, cal.bins_equal_width(conf))[0] < 0.02
+    assert cal.ece_mce(conf, ok, cal.bins_equal_mass(conf))[0] < 0.02
+    # confiance constante 1.0 : ECE = Brier = 1 − exactitude
+    ok = [True] * 70 + [False] * 30
+    ones = [1.0] * 100
+    assert cal.ece_mce(ones, ok, cal.bins_equal_width(ones))[0] == pytest.approx(0.3)
+    assert cal.brier(ones, ok) == pytest.approx(0.3)
+    s = cal.summarize(ones, ok, resamples=20)
+    assert s["grossier"] and s["intervalles_effectif"] == "par valeur"
+    assert s["baselines"]["constante_1"]["ece"] == pytest.approx(0.3)
+    assert s["baselines"]["constante_exactitude"]["brier"] == pytest.approx(0.21)
+    assert s["metriques"]["auroc"]["value"] == pytest.approx(0.5)
+
+
+def test_calibration_auroc_bins_and_coverage():
+    cal = _load_mesure("calibration")
+    rng = random.Random(20261015)
+    ok = [rng.random() < 0.7 for _ in range(4000)]
+    assert abs(cal.auroc([rng.random() for _ in ok], ok) - 0.5) < 0.03
+    assert cal.auroc([0.9, 0.8, 0.2], [True, True, False]) == 1.0
+    assert cal.auroc([0.5, 0.5], [True, False]) == 0.5
+    assert cal.auroc([0.5, 0.6], [True, True]) is None
+    # intervalles de même effectif : des ex aequo jamais séparés
+    conf = [0.5] * 7 + [0.6] * 2 + [0.9]
+    bins = cal.bins_equal_mass(conf, k=4)
+    assert len({b for c, b in zip(conf, bins, strict=True) if c == 0.5}) == 1
+    # couverture : ex aequo départagés en moyenne attendue
+    accs = cal.selective_accuracies([0.9, 0.5, 0.5], [True, True, False])
+    assert accs == pytest.approx([1.0, 0.75, 2 / 3])
+
+
+def test_calibration_platt_and_isotonic_monotone():
+    cal = _load_mesure("calibration")
+    rng = random.Random(3)
+    scores = [round(0.5 + 0.05 * rng.randrange(11), 2) for _ in range(200)]
+    ok = [rng.random() < s - 0.2 for s in scores]
+    platt = cal.platt_fit(scores, ok)
+    assert platt["a"] > 0
+    grid = [0.5 + 0.05 * k for k in range(11)]
+    mapped = cal.platt_apply(platt, grid)
+    assert all(x < y for x, y in zip(mapped, mapped[1:], strict=False))
+    assert cal.auroc(cal.platt_apply(platt, scores), ok) == pytest.approx(cal.auroc(scores, ok))
+    iso = cal.isotonic_fit(scores, ok)
+    mapped = cal.isotonic_apply(iso, [0.0, *grid, 2.0])
+    assert all(x <= y for x, y in zip(mapped, mapped[1:], strict=False))
+    assert all(0.0 <= v <= 1.0 for v in mapped)
+    assert cal.isotonic_apply(iso, [0.0]) == [iso["y"][0]]
+
+
+def test_calibration_scores_follow_predict_text():
+    cal = _load_mesure("calibration")
+    with evaluate.rules_only():
+        for _, text, *_ in GOLD_INVENTE:
+            scored, ref = cal.text_scores(text), evaluate_double.predict_text(text)
+            assert (scored["is_claim"], scored["modality"]) == (ref["is_claim"], ref["modality"])
+            for task in cal.TASKS:
+                assert all(0.0 <= v <= 1.0 for v in scored["scores"][task].values())
+
+
+def test_calibration_run_without_text(tmp_path):
+    cal = _load_mesure("calibration")
+    gold = _write_gold(tmp_path / "gold.tsv")
+    cfg = {"seed": 1, "resamples": 20, "paired_seed": 2, "paired_resamples": 20}
+    out = cal.run(gold, gold, gold, modes=("regles",), cfg=cfg)
+    res = out["modes"]["regles"]
+    assert out["n_test"] == len(GOLD_INVENTE) and out["n_pilote"]["accord_label"] == 6
+    assert res["groupes"] == {"fr": 5, "tn-arabizi": 1}
+    assert set(res["abstention"]["détection"]) == {"0.6", "0.8"}
+    assert res["a_posteriori"]["platt"]["n"] == 6
+    dump = json.dumps(out, ensure_ascii=False) + cal.to_markdown(out)
+    assert _no_text(dump)
+
+
+def test_calibration_refuses_invalid_options(tmp_path):
+    cal = _load_mesure("calibration")
+    gold = _write_gold(tmp_path / "gold.tsv")
+    out = str(tmp_path / "sortie")
+    for argv in (["--gold", str(gold), "--out-dir", str(MESURES / "sortie_interdite")],
+                 ["--out-dir", out],
+                 ["--gold", str(gold), "--dev-a", str(gold), "--out-dir", out],
+                 ["--gold", str(gold), "--resamples", "0", "--out-dir", out],
+                 ["--gold", str(tmp_path / "absent.tsv"), "--out-dir", out],
+                 ["--gold", str(gold), "--mode", "inconnu", "--out-dir", out],
+                 ["--gold", str(gold), "--expect-gold-sha256", "0" * 64, "--out-dir", out]):
+        with pytest.raises(SystemExit):
+            cal.main(argv)
+    assert not (MESURES / "sortie_interdite").exists()
+    assert not (tmp_path / "sortie").exists()
