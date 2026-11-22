@@ -232,8 +232,21 @@ Cinq dimensions. Les chiffres viennent d'EXP-B-010 (test gelé), sauf mention co
   forum TArC donnent 24 affirmations prédites sur 30, alors que le gold n'en compte aucune
   (macro-F1 de détection 0.167). Sur Tunifact, la détection vaut 1.000, mais ce jeu ne contient
   que des affirmations. Le comportement dépend donc fortement du genre de texte.
-- **Pas de calibration** : `certainty` et `confidence` sont des scores heuristiques, non calibrés
-  (ECE non mesurée).
+- **Calibration et incertitude (EXP-B-015)** : la confiance de factualité (`classify_factuality`,
+  agrégée par texte comme `predict_text`) est **sous-confiante** sur le test synthétique :
+  confiance moyenne 0.627 pour une exactitude de détection de 0.785 (écart −0.158 [−0.191 ;
+  −0.126], ECE 0.158, mode règles). Elle reste **informative** pour trier les erreurs : AUROC 0.681
+  [0.641 ; 0.718] en règles, 0.741 [0.700 ; 0.779] en parseurs ; garder la moitié la plus
+  confiante porte l'exactitude de détection à 0.878. La figure de fiabilité (hors dépôt) montre
+  une courbe au-dessus de la diagonale, avec 295 textes sur 540 à confiance 0.5 et 70 % de
+  justes. `certainty` n'est pas une confiance (AUROC 0.304 en modalité). Une recalibration de
+  Platt réglée sur les 47 textes d'accord du pilote réduit l'ECE en mode règles (−0.045 [−0.071 ;
+  −0.011]) mais dégrade le Brier en mode parseurs (+0.023 [+0.008 ; +0.037]) : non retenue, non
+  intégrée. Limites : test synthétique et un annotateur ; réglage sur 47 textes réels de mise au
+  point ; confiance bornée à [0.5 ; 1] par construction.
+- **Scores non calibrés** : `certainty` et `confidence` restent des scores heuristiques. Ne pas les
+  lire comme des probabilités ; les utiliser au mieux comme un ordre (décisions plus ou moins
+  sûres).
 
 ### 6.5 Usage
 - **Décision L5 (répartition des rôles)** : le Model 1 du Lot C écarte AUTRE et OPINION ; le Lot B
