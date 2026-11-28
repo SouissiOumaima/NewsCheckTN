@@ -39,6 +39,7 @@ $env:LLM_TIMEOUT = "600"
 $env:LLM_RESPONSE_FORMAT = "json"
 $env:LLM_ALLOW_EXTERNAL = "0"
 $env:RETRIEVAL_METHOD = "hybrid"
+$env:RERANKER = "off"              # pipeline de reference sans re-ranker (reproductibilite)
 $env:NLI_BACKEND = "fine-tuned"      # seul changement par rapport a EXP-D-015
 $env:CUDA_VISIBLE_DEVICES = ""       # NLI et e5 sur le CPU
 $env:LLM_CACHE = "evaluation/results/lot-d_llm_cache_exp-d-018.jsonl"
