@@ -21,6 +21,7 @@ $env:LLM_TIMEOUT = "600"
 $env:LLM_RESPONSE_FORMAT = "json"
 $env:LLM_ALLOW_EXTERNAL = "0"
 $env:RETRIEVAL_METHOD = "hybrid"
+$env:RERANKER = "off"              # pipeline de reference sans re-ranker (reproductibilite)
 $env:NLI_BACKEND = "fine-tuned"
 $env:CUDA_VISIBLE_DEVICES = ""       # NLI, e5 et re-ranker sur le CPU ; le GPU reste a Ollama
 $env:LLM_CACHE = "evaluation/results/lot-d_llm_cache_exp-d-020.jsonl"

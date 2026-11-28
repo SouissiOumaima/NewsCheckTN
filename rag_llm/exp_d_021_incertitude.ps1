@@ -16,6 +16,7 @@ $Python = if (Test-Path ".venv\Scripts\python.exe") { ".venv\Scripts\python.exe"
 $Checkpoint = "models\checkpoints\nli_mdeberta-ft_v3_lr1e-05_e6_seed42"
 if (-not (Test-Path $Checkpoint)) { throw "Checkpoint NLI absent : $Checkpoint" }
 $env:RETRIEVAL_METHOD = "hybrid"
+$env:RERANKER = "off"              # pipeline de reference sans re-ranker (reproductibilite)
 $env:NLI_BACKEND = "fine-tuned"
 $env:CUDA_VISIBLE_DEVICES = ""
 Remove-Item Env:NLI_FINETUNED_MODEL -ErrorAction SilentlyContinue

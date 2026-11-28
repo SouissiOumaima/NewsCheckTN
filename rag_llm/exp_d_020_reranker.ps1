@@ -21,6 +21,7 @@ if ($Split -eq "test" -and -not (Test-Path "data\interim\lot_d\evidence_tunifact
     throw "Corpus du test absent : data\interim\lot_d\evidence_tunifact_v1.jsonl"
 }
 $env:RETRIEVAL_METHOD = "hybrid"
+$env:RERANKER = "off"              # pipeline de reference sans re-ranker (reproductibilite)
 $env:CUDA_VISIBLE_DEVICES = ""       # e5 et le re-ranker sur le CPU
 $pyArgs = @("-X", "utf8", "-m", "rag_llm.gold_reranker", "--split", $Split)
 if ($Split -eq "dev") { $pyArgs += @("--model", $Model) }

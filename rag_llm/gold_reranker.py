@@ -55,7 +55,7 @@ def evaluate(claims: list[dict], corpus, scorer) -> dict:
         if not c.get("gold_doc_ids"):
             continue
         claim = Claim(text=c["text"], lang=Lang(c["lang"]))
-        base = hybrid.retrieve(claim, corpus, k=K, method="hybrid")
+        base = hybrid.retrieve_hybrid(claim, corpus, k=K)  # sans re-ranker, quel que soit RERANKER
         pool = candidates(claim, corpus, n=CANDIDATES)
         t = time.perf_counter()
         top = rerank(claim, pool, scorer, k=K)
