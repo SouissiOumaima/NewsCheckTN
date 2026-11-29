@@ -30,6 +30,10 @@ ajustée sur les textes d'accord de label du pilote, appliquée au test sans ré
 différence appariée après − avant (graine 42, 2000 tirages). Abstention sous des seuils fixés à
 l'avance (0.6 et 0.8).
 
+Contrôles d'entrée : test non vide, textes identiques entre annotations du pilote pour les IDs
+communs, pilote et test disjoints par ID et texte (espaces normalisés), au moins un accord de
+label pour ajuster les calibrateurs. Refus avant toute mesure en cas d'échec.
+
 Sorties (identifiants, labels et chiffres ; aucun texte) : `calibration.json`, `calibration.md` et,
 si matplotlib est disponible, `fig_fiabilite_detection.png`, `fig_fiabilite_modalite.png`,
 `fig_risque_couverture.png`. Sans matplotlib, relancer avec `--figures-from calibration.json`
@@ -514,6 +518,8 @@ def run(gold: Path, dev_a: Path | None = None, dev_b: Path | None = None, *,
     items, problems = ed.read_annotation(gold, ids)
     if problems:
         raise ValueError("gold invalide : " + " ; ".join(problems))
+    if not items:
+        raise ValueError("gold invalide : aucun texte après filtrage")
     test_ids = [it["id"] for it in items]
     test_gold = {it["id"]: it["gold"] for it in items}
     declared = declared_groups(gold, test_ids)
@@ -532,10 +538,27 @@ def run(gold: Path, dev_a: Path | None = None, dev_b: Path | None = None, *,
             raise ValueError("pilote invalide : " + " ; ".join(pa + pb))
         by_a, by_b = {i["id"]: i for i in a_items}, {i["id"]: i for i in b_items}
         common = [i for i in by_a if i in by_b]
+        if not common:
+            raise ValueError("pilote invalide : aucun identifiant commun entre les annotations")
+        def text_key(text):
+            return " ".join(text.split())
+        different = sum(text_key(by_a[i]["text"]) != text_key(by_b[i]["text"])
+                        for i in common)
+        if different:
+            raise ValueError(f"pilote invalide : {different} textes différents pour un même ID")
+        shared_ids = set(test_ids) & set(common)
+        test_texts = {text_key(it["text"]) for it in items}
+        shared_texts = sum(text_key(by_a[i]["text"]) in test_texts for i in common)
+        if shared_ids or shared_texts:
+            raise ValueError(
+                "pilote et test non séparés : "
+                f"{len(shared_ids)} identifiants communs, {shared_texts} textes identiques")
         agree_label = [i for i in common
                        if by_a[i]["gold"]["label"] == by_b[i]["gold"]["label"]]
         agree_mod = [i for i in common
                      if by_a[i]["gold"]["modality"] == by_b[i]["gold"]["modality"]]
+        if not agree_label:
+            raise ValueError("pilote invalide : aucun accord de label pour ajuster la calibration")
         pilot = {"by_a": by_a, "by_b": by_b, "common": common, "agree_label": agree_label,
                  "agree_mod": agree_mod}
         out["n_pilote"] = {"commun": len(common), "accord_label": len(agree_label),
