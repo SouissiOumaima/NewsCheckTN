@@ -3,7 +3,7 @@
 Composant : `linguistic_analysis/claim_extraction.py`
 (`extract_claims(doc: Document) -> list[Claim]`, version détaillée `extract_claims_detailed`).
 Système à règles et lexiques, avec analyseurs syntaxiques facultatifs. Aucun apprentissage, aucun
-poids appris. Journal : EXP-B-001 à EXP-B-011, EXP-B-013 et EXP-B-014 (EXP-B-012 est réservé à
+poids appris. Journal : EXP-B-001 à EXP-B-011, EXP-B-013 à EXP-B-015 (EXP-B-012 est réservé à
 eval_100). **Système gelé** au commit `1826244` : aucune
 modification du code ni des lexiques depuis (voir `experiments.md`, « Gel du système du Lot B
 pour EXP-B-010 »). Résultat de référence actuel : **EXP-B-010** (540 textes synthétiques jamais vus ;
@@ -141,6 +141,36 @@ les règles R1, R2 et R4 (EXP-B-009).
   - les verbes de parole portent le triplet (−5/22) ;
   - la coréférence n'agit que sur `resolved_text`.
 
+### 4.4 Calibration et abstention (EXP-B-015)
+
+Score mesuré : la confiance de factualité de `classify_factuality`, agrégée par texte comme
+`predict_text` (max sur les phrases affirmations, min sinon). En mode règles, elle est égale au
+champ `confidence`. Test gelé P061–P600 (synthétique, un annotateur), détection, 540 textes ;
+bootstrap percentile 95 %, graine 20261015, 1000 tirages. Seuil d'abstention 0.6 fixé avant la mesure.
+
+| Mesure (détection, 540 textes) | Règles [IC 95 %] | Parseurs [IC 95 %] |
+| --- | --- | --- |
+| Exactitude | 0.785 [0.750 ; 0.820] | 0.789 [0.754 ; 0.824] |
+| Confiance moyenne | 0.627 [0.613 ; 0.642] | 0.660 [0.646 ; 0.673] |
+| ECE (10 intervalles de même largeur) | 0.158 [0.126 ; 0.191] | 0.129 [0.098 ; 0.161] |
+| Brier | 0.182 [0.173 ; 0.192] | 0.163 [0.154 ; 0.173] |
+| AUROC | 0.681 [0.641 ; 0.718] | 0.741 [0.700 ; 0.779] |
+| Exactitude sur les 50 % les plus sûrs | 0.878 [0.838 ; 0.915] | 0.902 [0.867 ; 0.934] |
+| Abstention au seuil 0.6 : textes écartés | 54.6 % [50.6 ; 58.5] | 35.6 % [31.5 ; 39.4] |
+| Abstention au seuil 0.6 : exactitude sur les textes gardés | 0.894 [0.854 ; 0.931] | 0.882 [0.847 ; 0.914] |
+
+- **Sous-confiante** : la confiance vaut 0.5 sans indice net. En règles, 295 textes sur 540 sont
+  dans l'intervalle [0.5 ; 0.6), et 69.5 % d'entre eux sont justes.
+- **Informative pour trier les erreurs** : l'IC de l'AUROC exclut 0.5 dans les deux modes. Le Brier
+  reste au-dessus de celui d'une confiance constante égale à l'exactitude (0.169 en règles, 0.167 en
+  parseurs).
+- **Modalité** (même score) : ECE 0.119 en règles et 0.091 en parseurs ; AUROC 0.655 et 0.693.
+- **`certainty` n'est pas une confiance** : AUROC 0.304 [0.269 ; 0.339] en modalité (règles), soit
+  un ordre inversé.
+- **Recalibration de Platt** réglée sur les 47 textes d'accord du pilote : l'ECE baisse en règles
+  (−0.045 [−0.071 ; −0.011]), mais le Brier monte en parseurs (+0.023 [+0.008 ; +0.037]). Elle
+  n'est pas retenue et n'est pas intégrée au système gelé.
+
 ## 5. Usage prévu
 
 - Prévu : extraire les affirmations vérifiables de textes de presse et de commentaires en français,
@@ -232,21 +262,13 @@ Cinq dimensions. Les chiffres viennent d'EXP-B-010 (test gelé), sauf mention co
   forum TArC donnent 24 affirmations prédites sur 30, alors que le gold n'en compte aucune
   (macro-F1 de détection 0.167). Sur Tunifact, la détection vaut 1.000, mais ce jeu ne contient
   que des affirmations. Le comportement dépend donc fortement du genre de texte.
-- **Calibration et incertitude (EXP-B-015)** : la confiance de factualité (`classify_factuality`,
-  agrégée par texte comme `predict_text`) est **sous-confiante** sur le test synthétique :
-  confiance moyenne 0.627 pour une exactitude de détection de 0.785 (écart −0.158 [−0.191 ;
-  −0.126], ECE 0.158, mode règles). Elle reste **informative** pour trier les erreurs : AUROC 0.681
-  [0.641 ; 0.718] en règles, 0.741 [0.700 ; 0.779] en parseurs ; garder la moitié la plus
-  confiante porte l'exactitude de détection à 0.878. La figure de fiabilité (hors dépôt) montre
-  une courbe au-dessus de la diagonale, avec 295 textes sur 540 à confiance 0.5 et 70 % de
-  justes. `certainty` n'est pas une confiance (AUROC 0.304 en modalité). Une recalibration de
-  Platt réglée sur les 47 textes d'accord du pilote réduit l'ECE en mode règles (−0.045 [−0.071 ;
-  −0.011]) mais dégrade le Brier en mode parseurs (+0.023 [+0.008 ; +0.037]) : non retenue, non
-  intégrée. Limites : test synthétique et un annotateur ; réglage sur 47 textes réels de mise au
-  point ; confiance bornée à [0.5 ; 1] par construction.
-- **Scores non calibrés** : `certainty` et `confidence` restent des scores heuristiques. Ne pas les
-  lire comme des probabilités ; les utiliser au mieux comme un ordre (décisions plus ou moins
-  sûres).
+- **Scores non calibrés (EXP-B-015, §4.4)** : `confidence` est sous-confiante (ECE 0.158 en
+  règles) et `certainty` n'est pas une confiance. Ce sont des scores heuristiques : ne pas les lire
+  comme des probabilités, et n'utiliser `confidence` que comme un ordre. Mesure faite sur un test
+  synthétique avec un seul annotateur ; la confiance est bornée à [0.5 ; 1] par construction.
+- **Biais d'abstention par langue (EXP-B-015)** : au seuil 0.6 en mode règles, 39.3 % des textes
+  fr sont écartés, contre 70.4 % des textes tn en lettres arabes (ar 60.0 %, tn-arabizi 63.0 %,
+  tn-mixte 34.7 %). Une abstention à seuil unique retirerait surtout du tunisien et de l'arabe.
 
 ### 6.5 Usage
 - **Décision L5 (répartition des rôles)** : le Model 1 du Lot C écarte AUTRE et OPINION ; le Lot B
