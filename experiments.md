@@ -85,8 +85,146 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-B-011 | 2026-11-15 | B | Mesure exploratoire sur silver_40 (n = 40, une annotation indépendante non garantie, SPO n = 10 dont 3 réserves ouvertes, aucun texte tn en lettres arabes) | extracteur gelé (`1826244`), modes règles et parseurs ; `evaluate_double` (détection, modalité) et `evaluate --eval-set` (SPO, coréférence) ; IC graine 20261015, 1000 tirages | kappa ; détection et modalité par provenance (TArC / Tunifact fr / Tunifact ar) ; triplet exact, F1 de jetons, `resolved_text` | kappa label 0.660 (38 textes ; TArC seul 0.347) ; TArC : 24 textes sur 30 prédits affirmation, aucune affirmation gold chez Ghofrane ; modalité exactitude 0.395 (38) ; triplet exact 1/7 (règles) et 2/7 (parseurs) sans réserve, 0/3 avec réserve ; coréférence 0/1 | exploratoire, non comparable à EXP-B-010 ; 5 textes Tunifact déjà dans le pilote P01–P60 ; suite : arbitrage des réserves, eval_100 |
 | EXP-B-013 | 2026-11-20 (XLM-R : 2026-11-21) | B | Question de recherche 1 : extracteur gelé contre le TF-IDF et XLM-R + LoRA du Lot C (112 textes synthétiques du test du Lot C dans P061–P600) | extracteur gelé (mesure sur `a48e447`), modes règles et parseurs, unité texte ; TF-IDF d'EXP-C-010 reproduit (0.6435) ; XLM-R : 3 graines (42, 123, 2026), prédictions exportées par le Lot C ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | macro-F1 binaire de détection | Lot B 0.803 vs TF-IDF 0.825 vs XLM-R 0.851 ± 0.015 vs baseline 0.345 ; **tn (60)** : Lot B 0.707, TF-IDF 0.817, XLM-R 0.816 ± 0.030, Lot B − XLM-R −0.109 ± 0.030, non établi pour aucune graine ; tn en lettres arabes (18) : −0.365 ± 0.032, établi pour les 3 graines | aucune différence globale établie ; Lot B nettement derrière en tunisien en lettres arabes ; un seul annotateur |
 | EXP-B-014 | 2026-11-20 | B | Robustesse (INV) du système gelé : 7 perturbations à sens conservé sur P061–P600 (540 textes synthétiques) | une perturbation par texte et par type, graine 20261015, empreinte `c8b2a266…` ; modes règles et parseurs ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | taux de changement de `is_claim` / `modality` ; Δ macro-F1 de détection | ponctuation −0.137 [−0.178 ; −0.097] (12 % de changements), presque tout sur les questions sans mot interrogatif du lexique (39 sur 40 contre 0 sur 10) ; fautes −0.019 ; casse et diacritiques 0 ; langue A2 changée par l'arabizi 11.6 % | reconnaissance des questions dépendante du « ? » ; lexique interrogatif de 6 entrées ; non corrigé (système gelé) |
+| EXP-B-015 | 2026-11-22 | B | Calibration de l'incertitude du système gelé (test P061–P600 synthétique, 540 textes ; pilote réel P01–P60) | confiance de factualité c_f agrégée comme `predict_text` (définie avant mesure) ; modes règles et parseurs ; ECE 10 intervalles (largeur, effectif), Brier, AUROC, risque-couverture ; Platt et isotonique réglés sur le pilote seulement ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages ; abstention à 0.6 / 0.8 fixés à l'avance | ECE, écart confiance − exactitude, Brier, AUROC, AURC ; exactitude sélective | détection (règles) : sous-confiance −0.158 [−0.191 ; −0.126], ECE 0.158, Brier 0.182 (baseline constante 0.169), AUROC 0.681 [0.641 ; 0.718] ; modalité : AUROC 0.655, `certainty` 0.304 (inverse) ; Platt : ECE −0.045 [−0.071 ; −0.011] en règles mais Brier +0.023 [+0.008 ; +0.037] en parseurs ; abstention à 0.6 : 54.6 % d'abstention, exactitude sélective 0.894 | confiance non calibrée (sous-confiante) mais informative ; recalibration sur 47 textes réels non robuste ; aucune intégration dans le système |
 
 ## Entrées
+
+### EXP-B-015 — Calibration de l'incertitude du système gelé
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 3 / Lot B
+- **Objectif / hypothèse** : mesurer si la confiance produite par l'extracteur gelé est calibrée
+  (critère Gold « calibration de l'incertitude »), sur- ou sous-confiante, et utile pour trier les
+  erreurs ; tester une calibration a posteriori réglée sur données réelles. **Mesure seulement** :
+  aucune règle ni aucun lexique modifié ; le test ne règle aucun paramètre.
+- **Données** :
+  - test gelé P061–P600 d'EXP-B-010 (540 textes synthétiques générés par un modèle de langue par catégorie (blocs consécutifs), annotés à la main par un seul annotateur (Lot C) ; protocole de génération à documenter par le Lot C ; hors dépôt), SHA-256
+    `5514039a5ad44c3b9a1416ef7dd82525aa708b28b78d603281da4693064f9a6b` ; le champ `source` ne
+    prouve pas une provenance naturelle (traçabilité limitée, voir EXP-B-010) ; groupes de langue
+    déclarés par le jeu ;
+  - pilote réel P01–P60 d'EXP-B-009 (deux annotateurs, mêmes fichiers et empreintes :
+    `ec50eda9…` et `d0eb33fc…`) ; gold = textes d'accord (47 pour le label, 35 pour la modalité),
+    puis chaque annotateur. **Jeu de mise au point** des règles : chiffres optimistes.
+- **Méthode / configuration** :
+  - **Scores définis avant la mesure** (lecture du code, sans modification) :
+    - c_f = `classify_factuality(...)[1]` = `min(1, 0.5 + |o − f| / 2)` (o, f : sommes des poids
+      des indices d'opinion et factuels), ∈ [0.5 ; 1] ;
+    - détection : **max** de c_f sur les phrases `is_claim` si le texte est prédit affirmation,
+      **min** sur toutes les candidates sinon (règle OU de `predict_text`) ; texte sans candidate :
+      c_f de la première phrase. Secondaire : même agrégation sur le champ exposé
+      `ExtractedClaim.confidence` = `max(confiance SPO, c_f)` (égal à c_f en mode règles) ;
+    - modalité : c_f de la phrase qui décide le label. Secondaire : `certainty` de la même phrase
+      (engagement du locuteur, non conçu comme confiance du système).
+  - Métriques : exactitude, confiance moyenne, écart ; ECE à 10 intervalles de même largeur et de
+    même effectif (ex aequo jamais séparés ; par valeur si moins de 5 valeurs distinctes — aucun
+    score n'est dans ce cas : c_f a 10 valeurs en règles, 11 en parseurs, mais 293 textes sur 540
+    à 0.5 en règles) ; MCE ; Brier ; AUROC (décisions justes contre fausses) ; exactitude
+    sélective à 50 / 70 / 90 % de couverture et AURC (ex aequo départagés en moyenne) ; baselines
+    « confiance = exactitude globale » et « confiance = 1.0 » ; par groupe de langue.
+  - IC bootstrap percentile 95 %, graine 20261015, 1000 tirages (mêmes tirages pour toutes les
+    métriques).
+  - Calibration a posteriori de la détection : Platt (cibles lissées) et isotonique (PAV,
+    interpolation linéaire, bornes constantes), **ajustées sur les 47 textes d'accord du pilote
+    seulement**, appliquées au test sans réajustement ; différence appariée après − avant, graine
+    42, 2000 tirages. Couche de post-traitement mesurée, non intégrée à `linguistic_analysis/`.
+  - Abstention sous des seuils **fixés avant la mesure** : 0.6 et 0.8 (c_f brut).
+- **Code** : extracteur gelé (`git diff 1826244 HEAD -- linguistic_analysis` ne touche que
+  `MODEL_CARD.md`) ; script `notebooks/lot_b_linguistic/mesures/calibration.py`, commit `5842f4a`.
+- **Commande reproductible** (depuis la racine du dépôt ; données et sortie hors dépôt) :
+
+  ```bash
+  python -X utf8 notebooks/lot_b_linguistic/mesures/calibration.py \
+      --gold <test_P061_P600.tsv> --ids P061-P600 \
+      --dev-a <annotation_achraf.xlsx> --dev-b <annotation_pilote_A1_Ghofran_utf8.csv> \
+      --dev-ids P01-P60 --out-dir <dossier hors dépôt> \
+      --expect-gold-sha256 5514039a5ad44c3b9a1416ef7dd82525aa708b28b78d603281da4693064f9a6b \
+      --expect-dev-a-sha256 ec50eda9f0cafd810c196f98b871b66126774b670c4e2918c74a7d4e3ace2f08 \
+      --expect-dev-b-sha256 d0eb33fc2c51346dd8ed82bcfa991dc0ee5b0d3d22730cdd39bb9cdafc51dc87
+  ```
+
+  Sorties : `calibration.json`, `calibration.md` (identifiants, labels et chiffres ; aucun texte) ;
+  figures avec matplotlib (sinon `--figures-from calibration.json`). Contrôle : exactitudes
+  identiques à EXP-B-010 (règles 0.785 / 0.733, parseurs 0.789 / 0.731).
+- **Résultats** (test, 540 textes ; [IC 95 %]) :
+
+  | Mesure | Détection, règles | Détection, parseurs | Modalité, règles | Modalité, parseurs |
+  |---|---|---|---|---|
+  | Exactitude | 0.785 | 0.789 | 0.733 | 0.731 |
+  | Confiance moyenne (c_f) | 0.627 | 0.660 | 0.627 | 0.660 |
+  | Écart (confiance − exactitude) | **−0.158 [−0.191 ; −0.126]** | **−0.129 [−0.161 ; −0.098]** | **−0.106 [−0.142 ; −0.073]** | **−0.072 [−0.106 ; −0.037]** |
+  | ECE, 10 intervalles de même largeur | 0.158 [0.126 ; 0.191] | 0.129 [0.098 ; 0.161] | 0.119 [0.084 ; 0.152] | 0.091 [0.059 ; 0.125] |
+  | ECE, 10 intervalles de même effectif | 0.158 [0.129 ; 0.191] | 0.134 [0.107 ; 0.168] | 0.120 [0.089 ; 0.158] | 0.097 [0.067 ; 0.133] |
+  | MCE (largeur) | 0.214 | 0.199 | 0.182 | 0.131 |
+  | Brier | 0.182 [0.173 ; 0.192] | 0.163 [0.154 ; 0.173] | 0.195 [0.185 ; 0.207] | 0.186 [0.173 ; 0.199] |
+  | Brier, confiance = exactitude / = 1.0 | 0.169 / 0.215 | 0.167 / 0.211 | 0.196 / 0.267 | 0.196 / 0.269 |
+  | AUROC | **0.681 [0.641 ; 0.718]** | **0.741 [0.700 ; 0.779]** | **0.655 [0.613 ; 0.698]** | **0.693 [0.649 ; 0.741]** |
+  | Exactitude à 50 / 70 / 90 % de couverture | 0.878 / 0.825 / 0.795 | 0.902 / 0.858 / 0.807 | 0.822 / 0.771 / 0.743 | 0.844 / 0.801 / 0.750 |
+  | AURC | 0.110 [0.087 ; 0.136] | 0.089 [0.069 ; 0.110] | 0.157 [0.127 ; 0.191] | 0.150 [0.118 ; 0.186] |
+
+  - Score secondaire `certainty` (modalité, règles) : ECE 0.438 [0.404 ; 0.478], AUROC **0.304
+    [0.269 ; 0.339]** (sous 0.5 : une certitude élevée signale plutôt une erreur, celle du défaut
+    `assertif`). Champ exposé `confidence` (détection, parseurs) : ECE 0.083 [0.058 ; 0.119],
+    AUROC 0.665 [0.612 ; 0.714].
+  - Fiabilité (détection, règles) : intervalle [0.5 ; 0.6) 295 textes, confiance 0.500, exactitude
+    0.695 ; [0.7 ; 0.8) 56 textes, 0.750 contre 0.964 ; [0.9 ; 1.0] 79 textes, 0.967 contre 1.000.
+  - Par langue (détection, règles ; écart / AUROC) : fr −0.111 / 0.725 ; ar −0.191 / 0.615 ;
+    tn-arabe (81) −0.125 / 0.655 ; tn-arabizi −0.178 / 0.674 ; tn-mixte (49) −0.201 / 0.798. Les IC
+    de l'AUROC se recouvrent entre groupes.
+  - **Pilote réel** (règles ; ECE indicative, petits effectifs) :
+
+    | Gold | Tâche | N | Écart | ECE largeur | AUROC |
+    |---|---|---|---|---|---|
+    | accord | détection | 47 | −0.147 [−0.241 ; −0.047] | 0.168 [0.122 ; 0.266] | 0.887 [0.795 ; 0.963] |
+    | Achraf | détection | 60 | −0.017 [−0.124 ; +0.087] | 0.101 [0.052 ; 0.209] | 0.783 [0.657 ; 0.880] |
+    | Ghofrane | détection | 60 | −0.167 [−0.254 ; −0.079] | 0.168 [0.130 ; 0.258] | 0.870 [0.789 ; 0.935] |
+    | accord | modalité | 35 | +0.030 [−0.119 ; +0.187] | 0.127 [0.071 ; 0.286] | 0.711 [0.531 ; 0.881] |
+
+    En parseurs : AUROC de détection 0.972 [0.921 ; 1.000] (accord).
+  - **Calibration a posteriori** (réglée sur les 47 textes d'accord, appliquée au test ; après −
+    avant) :
+
+    | Mode | Méthode | Δ ECE | Δ Brier | Δ AUROC |
+    |---|---|---|---|---|
+    | règles | Platt (a = +14.21, b = −6.99) | **−0.045 [−0.071 ; −0.011]** | **−0.011 [−0.019 ; −0.003]** | 0.000 (contrôle) |
+    | règles | isotonique | +0.006 [−0.025 ; +0.039] | +0.007 [−0.003 ; +0.018] | **−0.027 [−0.039 ; −0.015]** |
+    | parseurs | Platt (a = +21.12, b = −11.44) | +0.025 [−0.007 ; +0.060] | **+0.023 [+0.008 ; +0.037]** | 0.000 (contrôle) |
+    | parseurs | isotonique | **+0.109 [+0.064 ; +0.154]** | **+0.083 [+0.058 ; +0.109]** | **−0.037 [−0.053 ; −0.022]** |
+
+  - **Abstention** (test, règles ; seuils fixés à l'avance) :
+
+    | Tâche | Seuil | Abstentions | Exactitude sélective (sans abstention) | Erreurs évitées | Justes perdues |
+    |---|---|---|---|---|---|
+    | détection | 0.6 | 54.6 % [50.6 ; 58.5] | 0.894 [0.854 ; 0.931] (0.785) | 77.6 % | 48.3 % |
+    | détection | 0.8 | 82.2 % [78.9 ; 85.6] | 0.990 [0.966 ; 1.000] (0.785) | 99.1 % | 77.6 % |
+    | modalité | 0.6 | 54.6 % | 0.841 [0.797 ; 0.887] (0.733) | 72.9 % | 48.0 % |
+    | modalité | 0.8 | 82.2 % | 0.938 [0.882 ; 0.980] (0.733) | 95.8 % | 77.3 % |
+
+    En parseurs, à 0.6 : 35.6 % d'abstentions en détection, exactitude sélective 0.882, 64.0 %
+    des erreurs évitées. Par langue (détection, règles, 0.6) : abstentions de 34.7 % (tn-mixte) à
+    70.4 % (tn-arabe).
+- **Analyse** :
+  - **La confiance n'est pas calibrée : elle est sous-confiante** (écart négatif, IC excluant 0,
+    dans les deux tâches et les deux modes, et sur le pilote d'accord en détection). Cause
+    visible dans le code : c_f vaut 0.5 dès qu'aucun indice ne départage opinion et fait, alors
+    que ces textes (54 % du test en règles) sont justes à 70 %. Son Brier en détection (0.182) est
+    moins bon que celui d'une confiance constante égale à l'exactitude (0.169).
+  - **Elle trie pourtant les erreurs** : AUROC 0.68 à 0.74 en détection, IC au-dessus de 0.5 ;
+    garder la moitié la plus confiante fait passer l'exactitude de détection de 0.785 à 0.878.
+  - `certainty` n'est pas une confiance : AUROC 0.30 en modalité (inverse).
+  - Test et pilote : même sous-confiance en détection ; AUROC plus élevée sur le pilote (0.887),
+    mais le pilote a servi à régler les règles et n'a que 47 textes : pas de conclusion sur
+    l'écart.
+  - **La calibration réglée sur le pilote n'est pas robuste** : Platt améliore ECE et Brier en
+    mode règles, mais dégrade le Brier en mode parseurs ; l'isotonique n'améliore rien et fait
+    baisser l'AUROC (ex aequo créés). Avec 47 textes réels de réglage et un test synthétique, le
+    décalage de distribution domine.
+  - Les seuils 0.6 et 0.8 abstiennent sur la majorité des textes (55 % et 82 % en règles) :
+    utiles pour signaler les décisions sûres, pas comme filtre en production.
+  - **Limites** : test synthétique, un seul annotateur ; pilote de mise au point (47 / 35 textes) ;
+    c_f borné à [0.5 ; 1] par construction et peu de valeurs distinctes ; seuils d'abstention non
+    optimisés (volontairement) ; scores secondaires mesurés pour comparaison seulement.
+- **Décision / suite** : résultat de calibration du Lot B pour le palier Gold, reporté dans
+  `linguistic_analysis/MODEL_CARD.md`. Aucune recalibration intégrée au système ; une calibration
+  utile demanderait un jeu réel de réglage plus grand (eval_100) et un test réel distinct.
 
 ### EXP-C-016 — NLI (Model 2), palier Gold : inversions de polarité (supports ↔ refutes) sur les prédictions Silver déjà sauvegardées
 - **Date** : 2026-11-22 (protocole écrit avant tout calcul)
