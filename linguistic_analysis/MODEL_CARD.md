@@ -252,3 +252,72 @@ Cinq dimensions. Les chiffres viennent d'EXP-B-010 (test gelé), sauf mention co
 - **Hors périmètre** : la vérité des affirmations, les autres dialectes arabes, l'anglais.
 - **Éthique** : les lexiques contiennent des mots isolés, aucun texte d'annotation. Les données
   annotées restent hors dépôt.
+
+## 7. Explications des sorties
+
+Cette section décrit ce que le système gelé (`1826244`) expose pour justifier une décision, d'après
+le code. **Le contrat partagé ne contient aucun champ d'explication.** `extract_claims` renvoie des
+`Claim` (`text`, `lang`, `span`, `subject`, `predicate`, `obj`, `modality`, et `checkworthiness`
+laissé à 0.0 pour le Lot C), et l'API `POST /extract` renvoie ces mêmes `Claim`. Les champs
+ci-dessous ne sont donnés que par `extract_claims_detailed` (`ExtractedClaim`, `types.py`) et par sa
+sortie JSON (`io_contract.detailed_to_json`). L'unité est la phrase candidate.
+
+| Champ | Ce qu'il dit | D'où il vient | Limite connue |
+| --- | --- | --- | --- |
+| `modality` | un des 7 labels (§2) | `modality.detect_modality` : premier label trouvé dans l'ordre de priorité, `assertif` par défaut | `assertif` sans marqueur connu (§6.3) ; c'est le seul de ces champs qui figure aussi dans `Claim` |
+| `is_claim` | affirmation vérifiable ou non | propriété de `ExtractedClaim` (`types.py`) : `not is_opinion` et `modality` hors de {`interrogatif`, `souhait`, `hypothétique`, `opinion`} | propriété calculée, pas un champ : elle est **absente** de `detailed_to_json` ; le consommateur doit la recalculer à partir de `is_opinion` et `modality` |
+| `is_opinion` | la phrase exprime une opinion, une question ou un souhait | `factuality.classify_factuality` : poids des indices d'opinion, de question et de souhait ≥ 0.5 et supérieur au poids des indices factuels | le nom est trompeur : le champ vaut aussi `true` pour une question ou un souhait |
+| `triggers` | indices trouvés, sous la forme `catégorie:marqueur` : `opinion:…`, `question:…`, `souhait:…` ; indices factuels `fait:nombre`, `fait:pourcentage`, `fait:date`, `fait:entité`, `fait:passé` ; marqueurs de modalité (`rapporté:…`, `conditionnel:…`, `hypothétique:…`, `incertitude:…`, `futur:…`, `certitude_niée:…`) ; labels repris de la factualité, sans marqueur (`interrogatif`, `souhait`, `opinion`) | `claim_extraction.extract_claims_detailed` : indices de `factuality.classify_factuality` suivis de ceux de `modality.detect_modality` | **poids non exposés** (ils restent dans `factuality.WEIGHTS`, `modality.LABEL_WEIGHTS`, `modality.MORPH_WEIGHTS` et `resources/modality_<langue>.json`) ; rien n'indique quel indice a fixé le label ni lequel a fixé `certainty` ; doublons entre les deux sources (`question:?` puis `interrogatif`) |
+| `source` | source ou locuteur d'un discours rapporté (« selon X », incise, sujet du verbe de parole) ; un pronom est remplacé par son antécédent si la coréférence en trouve un | `spo.extract_spo` (`SPO.source`), puis `claim_extraction._resolved_source` | aucune mesure propre de la source ; le booléen `SPO.reported` n'est pas exposé (seul l'indice `rapporté:verbe_de_parole` le laisse voir) ; vide si aucun triplet n'est trouvé |
+| `time`, `location` | compléments de temps et de lieu, sortis de l'objet | `spo.extract_spo` | en mode règles, ils restent souvent dans `obj` (voir l'exemple) ; non mesurés séparément |
+| `certainty` | engagement du locuteur : `1 − poids du marqueur le plus fort`, moins le poids de `certitude_niée`, borné à [0 ; 1] ; 1.0 sans marqueur | `modality.detect_modality` | **ce n'est pas une confiance du système** : AUROC 0.304 en modalité, ordre inversé (EXP-B-015) ; vaut 0.0 pour toute question et au plus 0.5 pour toute opinion |
+| `confidence` | `max(confiance du triplet, confiance de factualité)` | `claim_extraction.extract_claims_detailed` ; triplet : `spo._confidence` (plafond 0.9 spaCy, 0.8 Stanza, 0.5 règles, × complétude) ; factualité : `factuality.classify_factuality` (`min(1, 0.5 + abs(o − f) / 2)`) | mélange deux scores sans dire lequel l'emporte ; les deux scores ne sont pas exposés séparément ; en mode règles, égal à la confiance de factualité ; non calibré et sous-confiant (EXP-B-015) : à lire comme un ordre, pas comme une probabilité |
+| `parser` | mode utilisé pour la phrase : `spacy-fr`, `stanza-ar` ou `rules` | `preprocessing.analyze` | le tunisien et l'arabizi passent toujours par `rules` (§6.2) |
+| `resolved_text`, `resolution_log` | phrase rendue autonome par la coréférence ; remplacements faits (`pronom → antécédent`) | `coreference.resolve_with_log` | coréférence mesurée sur 4 cas seulement (§6.3) |
+
+**Ce qui n'est pas exposé** (limites, aucun code ajouté) :
+- aucun champ d'explication dans `Claim` ni dans la réponse de `POST /extract` ;
+- les poids des déclencheurs, et l'indice qui a décidé du label ;
+- la confiance de factualité et la confiance du triplet séparément ;
+- le booléen de discours rapporté (`SPO.reported`) ;
+- une explication par texte : l'agrégation par texte (`evaluate_double.predict_text`) n'existe que dans
+  l'outillage d'évaluation ;
+- la langue de chaque phrase : `lang` est celle du document.
+
+**Exemple** sur une phrase française inventée. Sortie réelle de
+`io_contract.detailed_to_json(extract_claims_detailed(doc))` en mode règles (comme en CI), avec
+`Document(text=…, lang=Lang.FR, script="latin")`. Seule la mise en page est resserrée ; les valeurs
+n'ont pas été touchées :
+
+```json
+{
+  "text": "Selon le ministre du Commerce, le prix du pain a augmenté de 10 % en 2025 à Sfax.",
+  "lang": "fr",
+  "span": [0, 81],
+  "resolved_text": "Selon le ministre du Commerce, le prix du pain a augmenté de 10 % en 2025 à Sfax.",
+  "subject": "le prix du pain",
+  "predicate": "a augmenté",
+  "obj": "de 10 % en 2025 à Sfax",
+  "source": "le ministre du Commerce",
+  "time": null,
+  "location": null,
+  "modality": "rapporté",
+  "certainty": 0.7,
+  "is_opinion": false,
+  "confidence": 0.95,
+  "parser": "rules",
+  "triggers": ["fait:nombre", "fait:pourcentage", "fait:date", "fait:entité", "rapporté:selon"],
+  "resolution_log": []
+}
+```
+
+Lecture :
+- `is_claim` (à recalculer) vaut `true` : la phrase n'est pas une opinion et `rapporté` reste une
+  affirmation.
+- `rapporté` vient de l'indice `rapporté:selon`, dont le poids fait passer `certainty` à 0.7.
+- `source` donne le locuteur.
+- En mode parseurs (`spacy-fr`), la même phrase donne `obj` « de 10 % », `time` « en 2025 »,
+  `location` « à Sfax », `confidence` 1.0 et un indice de plus, `fait:passé`. `modality`,
+  `certainty` et `source` restent identiques.
+- La sortie de `extract_claims` pour cette phrase ne garde que `subject`, `predicate`, `obj` et
+  `modality`.
