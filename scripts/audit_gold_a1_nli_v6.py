@@ -48,6 +48,20 @@ def check(condition, message):
         raise ValueError(message)
 
 
+def compare_v3_v6_content(v3, v6):
+    """Compter les differences sans afficher de donnees privees."""
+    fields = ("claim", "evidence", "claim_lang", "evidence_lang")
+    check(set(v3) == set(v6), "IDs V3/V6 differents")
+    differences = {field: 0 for field in fields}
+
+    for pid in v3:
+        for field in fields:
+            if v3[pid][field] != v6[pid][field]:
+                differences[field] += 1
+
+    return differences
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--v6", type=Path, required=True)
@@ -80,6 +94,12 @@ def main():
     # Verifier l'identite des paires et des partitions.
     check(len(v6) == 300, "Effectif V6 inattendu")
     check(set(v6) == set(v3), "IDs V3/V6 differents")
+    content_changes = compare_v3_v6_content(v3, v6)
+    check(
+        all(count == 0 for count in content_changes.values()),
+        "Contenu V3/V6 modifie : " + str(content_changes)
+    )
+
 
     all_ids = [
         pid
@@ -270,6 +290,7 @@ def main():
             "empty_paths": empty_paths,
             "short_paths": short_paths,
         },
+        "v3_to_v6_content_changes": content_changes,
         "v3_to_v6_label_changes": [
             {
                 "partition": partition,

@@ -199,9 +199,27 @@ Aucun corpus ni split n'est modifie par ce constat.
 
 ### 8.3. Versions NLI V3/V6 et experience EXP-C-011
 
-La comparaison par `pair_id` des deux corpus NLI de 300 paires
-montre 300 identifiants communs, 0 difference de claim,
-0 difference d'evidence et 0 difference de langue.
+La comparaison historique par `pair_id` des deux corpus NLI
+de 300 paires rapportait 300 identifiants communs et
+0 difference de claim, d'evidence et de langue.
+
+Le script `scripts/audit_gold_a1_nli_v6.py` compare desormais,
+pour chaque `pair_id`, les champs `claim`, `evidence`,
+`claim_lang` et `evidence_lang`.
+
+La comparaison utilise l'egalite exacte des valeurs
+apres decodage JSON, sans normalisation textuelle.
+
+Le rapport JSON contient les nombres de differences par champ
+dans `v3_to_v6_content_changes`. Le controle exige
+0 difference pour chacun des quatre champs et echoue sinon.
+
+Quatre tests unitaires sur donnees entierement fictives
+ont reussi, dont des modifications de texte et de langue.
+Le nouveau controle n'a pas encore ete reexecute sur les
+copies privees V3/V6 correspondant aux empreintes de reference.
+Les zeros historiques ne constituent donc pas un nouveau PASS
+independamment confirme sur ce poste.
 
 Un seul label change entre V3 et V6 :
 - partition validation : `neutral` (V3) vers `refutes` (V6) ;
