@@ -2117,11 +2117,11 @@ def _load_mesure(name):
     return module
 
 
-def _write_gold(path):
+def _write_gold(path, rows=None):
     with path.open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f, delimiter="\t")
         writer.writerow(["id", "texte", "label", "modalite", "langue", "script"])
-        writer.writerows(GOLD_INVENTE)
+        writer.writerows(GOLD_INVENTE if rows is None else rows)
     return path
 
 
@@ -2302,7 +2302,10 @@ def test_calibration_run_without_text(tmp_path):
     cal = _load_mesure("calibration")
     gold = _write_gold(tmp_path / "gold.tsv")
     cfg = {"seed": 1, "resamples": 20, "paired_seed": 2, "paired_resamples": 20}
-    out = cal.run(gold, gold, gold, modes=("regles",), cfg=cfg)
+    pilot_rows = [("D" + row[0], row[1] + " Cas pilote fictif.", *row[2:])
+                  for row in GOLD_INVENTE]
+    pilot = _write_gold(tmp_path / "pilote.tsv", pilot_rows)
+    out = cal.run(gold, pilot, pilot, modes=("regles",), cfg=cfg)
     res = out["modes"]["regles"]
     assert out["n_test"] == len(GOLD_INVENTE) and out["n_pilote"]["accord_label"] == 6
     assert res["groupes"] == {"fr": 5, "tn-arabizi": 1}
@@ -2310,6 +2313,36 @@ def test_calibration_run_without_text(tmp_path):
     assert res["a_posteriori"]["platt"]["n"] == 6
     dump = json.dumps(out, ensure_ascii=False) + cal.to_markdown(out)
     assert _no_text(dump)
+
+
+@pytest.mark.parametrize("issue", ["ids", "textes", "textes_desalignes", "sans_accord",
+                                   "sans_id_commun", "test_vide"])
+def test_calibration_rejects_invalid_pilot_before_scoring(tmp_path, monkeypatch, issue):
+    cal = _load_mesure("calibration")
+    gold = _write_gold(tmp_path / "gold.tsv")
+    rows_a = [("D" + r[0], r[1] + " Cas pilote fictif.", *r[2:]) for r in GOLD_INVENTE]
+    if issue == "ids":
+        rows_a = [(r[0], a[1], *a[2:]) for r, a in zip(GOLD_INVENTE, rows_a, strict=True)]
+    elif issue == "textes":
+        rows_a = [(a[0], r[1], *a[2:]) for r, a in zip(GOLD_INVENTE, rows_a, strict=True)]
+    rows_b = list(rows_a)
+    if issue == "textes_desalignes":
+        rows_b[0] = (rows_b[0][0], "Texte fictif différent.", *rows_b[0][2:])
+    elif issue == "sans_accord":
+        rows_b = [(r[0], r[1], "AUTRE" if r[2] != "AUTRE" else "AFFIRMATION", *r[3:])
+                  for r in rows_b]
+    elif issue == "sans_id_commun":
+        rows_b = [("X" + r[0], *r[1:]) for r in rows_b]
+    a = _write_gold(tmp_path / "a.tsv", rows_a)
+    b = _write_gold(tmp_path / "b.tsv", rows_b)
+    monkeypatch.setattr(cal, "score_all", lambda *args: pytest.fail("mesure lancée"))
+    expected = {
+        "ids": "non séparés", "textes": "non séparés",
+        "textes_desalignes": "textes différents", "sans_accord": "aucun accord",
+        "sans_id_commun": "aucun identifiant commun", "test_vide": "aucun texte",
+    }
+    with pytest.raises(ValueError, match=expected[issue]):
+        cal.run(gold, a, b, ids={"absent"} if issue == "test_vide" else None)
 
 
 def test_calibration_refuses_invalid_options(tmp_path):

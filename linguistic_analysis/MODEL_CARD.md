@@ -171,6 +171,11 @@ bootstrap percentile 95 %, graine 20261015, 1000 tirages. Seuil d'abstention 0.6
   (−0.045 [−0.071 ; −0.011]), mais le Brier monte en parseurs (+0.023 [+0.008 ; +0.037]). Elle
   n'est pas retenue et n'est pas intégrée au système gelé.
 
+Contrôles d'entrée de l'outillage : le script refuse un test vide, des textes désalignés entre
+les annotations du pilote, un chevauchement pilote/test par ID ou texte (espaces normalisés),
+ou l'absence d'accord de label pour ajuster les calibrateurs. Ces contrôles ne modifient pas
+le système gelé ni les résultats historiques d'EXP-B-015.
+
 ## 5. Usage prévu
 
 - Prévu : extraire les affirmations vérifiables de textes de presse et de commentaires en français,
@@ -325,6 +330,7 @@ sortie JSON (`io_contract.detailed_to_json`). L'unité est la phrase candidate.
 n'ont pas été touchées :
 
 ```json
+[
 {
   "text": "Selon le ministre du Commerce, le prix du pain a augmenté de 10 % en 2025 à Sfax.",
   "lang": "fr",
@@ -344,6 +350,7 @@ n'ont pas été touchées :
   "triggers": ["fait:nombre", "fait:pourcentage", "fait:date", "fait:entité", "rapporté:selon"],
   "resolution_log": []
 }
+]
 ```
 
 Lecture :
@@ -354,5 +361,5 @@ Lecture :
 - En mode parseurs (`spacy-fr`), la même phrase donne `obj` « de 10 % », `time` « en 2025 »,
   `location` « à Sfax », `confidence` 1.0 et un indice de plus, `fait:passé`. `modality`,
   `certainty` et `source` restent identiques.
-- La sortie de `extract_claims` pour cette phrase ne garde que `subject`, `predicate`, `obj` et
-  `modality`.
+- Parmi ces champs détaillés, la sortie de `extract_claims` conserve `subject`, `predicate`,
+  `obj` et `modality`, avec les champs communs `text`, `lang`, `span` et `checkworthiness`.
