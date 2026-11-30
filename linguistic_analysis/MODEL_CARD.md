@@ -65,7 +65,7 @@ relais.
 
 | Jeu | Contenu | Rôle |
 | --- | --- | --- |
-| Test P061–P600 | 540 textes synthétiques générés par un modèle de langue par catégorie (blocs consécutifs), annotés à la main par un seul annotateur (Lot C) ; protocole de génération à documenter par le Lot C (label, modalité ; pas de triplet ni de coréférence) ; langue déclarée : fr 140, ar 135, tn-arabizi 135, tn-arabe 81, tn-mixte 49 ; SHA-256 `5514039a…4f9a6b` noté avant la mesure | **test gelé** d'EXP-B-010 : jamais utilisé pour écrire ni régler les règles. Fichier hors dépôt |
+| Test P061–P600 | 540 textes synthétiques générés par un modèle de langue par catégorie (blocs consécutifs), annotés à la main par un seul annotateur (Lot C) ; protocole de génération à documenter par le Lot C (label, modalité ; pas de triplet ni de coréférence) ; langue déclarée : fr 140, ar 135, tn-arabizi 135, tn-arabe 81, tn-mixte 49 ; SHA-256 `5514039a…064f9a6b` noté avant la mesure | **test gelé** d'EXP-B-010 : jamais utilisé pour écrire ni régler les règles. Fichier hors dépôt |
 | silver_40 du Lot A1 (livraison provisoire) | 40 textes (TArC 30, Tunifact 10), deux annotations, 10 triplets dont 3 avec réserve, 1 coréférence | mesure exploratoire EXP-B-011 ; 5 textes déjà dans le pilote. Fichiers hors dépôt |
 
 ## 4. Résultats

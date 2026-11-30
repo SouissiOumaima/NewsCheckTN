@@ -128,10 +128,12 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
     42, 2000 tirages. Couche de post-traitement mesurée, non intégrée à `linguistic_analysis/`.
   - Abstention sous des seuils **fixés avant la mesure** : 0.6 et 0.8 (c_f brut).
 - **Code** : extracteur gelé (`git diff 1826244 HEAD -- linguistic_analysis` ne touche que
-  `MODEL_CARD.md`) ; script `notebooks/lot_b_linguistic/mesures/calibration.py`, commit `5842f4a`.
+  `MODEL_CARD.md`) ; script `notebooks/lot_b_linguistic/mesures/calibration.py`, versionné
+  dans `main` par le commit de fusion `911e9b5` (PR #47).
 - **Commande reproductible** (depuis la racine du dépôt ; données et sortie hors dépôt) :
 
   ```bash
+  git checkout 911e9b5
   python -X utf8 notebooks/lot_b_linguistic/mesures/calibration.py \
       --gold <test_P061_P600.tsv> --ids P061-P600 \
       --dev-a <annotation_achraf.xlsx> --dev-b <annotation_pilote_A1_Ghofran_utf8.csv> \

@@ -1,6 +1,6 @@
 # Lot B — Analyse d'erreurs, palier Silver (test gelé d'EXP-B-010)
 
-- Jeu : lignes P061 à P600 du jeu de 600 phrases du Lot A1 (540 textes, hors dépôt), SHA-256
+- Jeu : test gelé P061–P600 d'EXP-B-010 (540 textes synthétiques générés par un modèle de langue par catégorie (blocs consécutifs), annotés à la main par un seul annotateur (Lot C) ; protocole de génération à documenter par le Lot C ; hors dépôt), SHA-256
   `5514039a5ad44c3b9a1416ef7dd82525aa708b28b78d603281da4693064f9a6b`, vérifié avant le tirage.
 - Système : extracteur gelé (`1826244`), mode règles, unité texte, mêmes conventions
   qu'EXP-B-010 (AFFIRMATION → affirmation ; OPINION et AUTRE → non-affirmation).
