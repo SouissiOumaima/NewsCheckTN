@@ -1,0 +1,20 @@
+{"claim_id": "dev-c01", "paraphrase": "En 2025, le taux de chômage tunisien s'est élevé à 25 %.", "lang": "fr", "script": "latin", "topic": "economie", "source_type": "presse_institutionnelle"}
+{"claim_id": "dev-c02", "paraphrase": "بلغ معدل البطالة في تونس 25 بالمائة", "lang": "ar", "script": "arabic", "topic": "economie", "source_type": "presse_institutionnelle"}
+{"claim_id": "dev-c03", "paraphrase": "En l'espace d'un an, le tarif de l'huile d'olive a été multiplié par deux.", "lang": "fr", "script": "latin", "topic": "economie", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c04", "paraphrase": "ثمن زيت الزيتونة زاد الضعف السنة هاذي", "lang": "tn", "script": "arabic", "topic": "economie", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c05", "paraphrase": "thaman zit zitouna zed el dhe3f esna", "lang": "tn", "script": "arabizi", "topic": "economie", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c06", "paraphrase": "Une interruption généralisée de l'eau potable est annoncée à Tunis durant tout l'été.", "lang": "fr", "script": "latin", "topic": "services_publics", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c07", "paraphrase": "الشركة التونسية للماء باش تقطع الماء على العاصمة الكل", "lang": "tn", "script": "arabic", "topic": "services_publics", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c08", "paraphrase": "Au baccalauréat 2025, seuls 20 % des élèves ont été admis.", "lang": "fr", "script": "latin", "topic": "education", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c09", "paraphrase": "taux mta3 nja7 fel baccalauréat 37 fil miya", "lang": "tn", "script": "arabizi", "topic": "education", "source_type": "presse_institutionnelle"}
+{"claim_id": "dev-c10", "paraphrase": "La baguette subventionnée coûte désormais 250 millimes.", "lang": "fr", "script": "latin", "topic": "economie", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c11", "paraphrase": "ثمن الخبز المدعم شهد زيادة", "lang": "ar", "script": "arabic", "topic": "economie", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c12", "paraphrase": "Le niveau de remplissage des barrages atteint 80 %.", "lang": "fr", "script": "latin", "topic": "services_publics", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c13", "paraphrase": "Ces images montrent un rassemblement survenu à Sfax au cours de cette semaine.", "lang": "fr", "script": "latin", "topic": "societe", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c14", "paraphrase": "تناول الماء الساخن يشفي من نزلات البرد والأنفلونزا", "lang": "ar", "script": "arabic", "topic": "sante", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c15", "paraphrase": "En 2024, plus de 9 millions de visiteurs étrangers sont venus en Tunisie.", "lang": "fr", "script": "latin", "topic": "economie", "source_type": "presse_institutionnelle"}
+{"claim_id": "dev-c16", "paraphrase": "Un nouvel aéroport a été inauguré par le ministre à Kairouan.", "lang": "fr", "script": "latin", "topic": "services_publics", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c17", "paraphrase": "el 7koma bech tna7i taxe 3al karhba", "lang": "tn", "script": "arabizi", "topic": "economie", "source_type": "reseaux_sociaux"}
+{"claim_id": "dev-c18", "paraphrase": "En 2025, la réussite au baccalauréat s'élève à 37 %.", "lang": "fr", "script": "latin", "topic": "education", "source_type": "presse_institutionnelle"}
+{"claim_id": "dev-c19", "paraphrase": "ثمن الخبز المدعم يبلغ 190 مليما", "lang": "ar", "script": "arabic", "topic": "economie", "source_type": "presse_institutionnelle"}
+{"claim_id": "dev-c20", "paraphrase": "En mars 2025, le remplissage des barrages se situait à 35 %.", "lang": "fr", "script": "latin", "topic": "services_publics", "source_type": "presse_institutionnelle"}

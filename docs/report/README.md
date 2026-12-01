@@ -1,16 +1,17 @@
 # Rapport final
 
-Sources du rapport du module (LaTeX ou Markdown). Structure suggérée :
+Sources du rapport du module (Markdown / LaTeX). Structure couverte :
 
 1. Introduction et problématique (désinformation, contexte tunisien multilingue)
 2. Données (Lot A1) et normalisation (Lot A2)
 3. Analyse linguistique (Lot B)
-4. Modèles (Lot C)
-5. RAG & verdict (Lot D)
-6. Intégration, évaluation bout-en-bout et audit (Lot E)
-7. Limites, éthique, perspectives
+4. Modèles (Lot C) et reproduction FEVER
+5. RAG, verdicts contraints et audit Gold (Lot D)
+6. Intégration, API, tableau de bord et audit bout-en-bout (Lot E)
+7. Réponses aux questions de recherche, risques, éthique et perspectives
 
-Figures dans `figures/`, générées par des scripts ou notebooks référencés (pas de captures non reproductibles).
-
-Section Lot E préparée pour le Gold : [Intégration et audit](06_integration_audit_lot-e_gold.md).
-Scénario associé : [démo en 75 secondes](../lot-e_demo_gold_75s.md).
+Documents consolidés :
+- **Rapport final consolidé (12–15 pages)** : [rapport_final_newscheck_tn.md](rapport_final_newscheck_tn.md)
+- Section détaillée Lot A2 : [02b_normalisation_lot-a2.md](02b_normalisation_lot-a2.md)
+- Section détaillée Lot E : [06_integration_audit_lot-e_gold.md](06_integration_audit_lot-e_gold.md)
+- Scénario de démonstration : [démo en 75 secondes](../lot-e_demo_gold_75s.md)
