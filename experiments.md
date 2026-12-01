@@ -88,8 +88,305 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-B-013 | 2026-11-20 (XLM-R : 2026-11-21) | B | Question de recherche 1 : extracteur gelé contre le TF-IDF et XLM-R + LoRA du Lot C (112 textes synthétiques du test du Lot C dans P061–P600) | extracteur gelé (mesure sur `a48e447`), modes règles et parseurs, unité texte ; TF-IDF d'EXP-C-010 reproduit (0.6435) ; XLM-R : 3 graines (42, 123, 2026), prédictions exportées par le Lot C ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | macro-F1 binaire de détection | Lot B 0.803 vs TF-IDF 0.825 vs XLM-R 0.851 ± 0.015 vs baseline 0.345 ; **tn (60)** : Lot B 0.707, TF-IDF 0.817, XLM-R 0.816 ± 0.030, Lot B − XLM-R −0.109 ± 0.030, non établi pour aucune graine ; tn en lettres arabes (18) : −0.365 ± 0.032, établi pour les 3 graines | aucune différence globale établie ; Lot B nettement derrière en tunisien en lettres arabes ; un seul annotateur |
 | EXP-B-014 | 2026-11-20 | B | Robustesse (INV) du système gelé : 7 perturbations à sens conservé sur P061–P600 (540 textes synthétiques) | une perturbation par texte et par type, graine 20261015, empreinte `c8b2a266…` ; modes règles et parseurs ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | taux de changement de `is_claim` / `modality` ; Δ macro-F1 de détection | ponctuation −0.137 [−0.178 ; −0.097] (12 % de changements), presque tout sur les questions sans mot interrogatif du lexique (39 sur 40 contre 0 sur 10) ; fautes −0.019 ; casse et diacritiques 0 ; langue A2 changée par l'arabizi 11.6 % | reconnaissance des questions dépendante du « ? » ; lexique interrogatif de 6 entrées ; non corrigé (système gelé) |
 | EXP-B-015 | 2026-11-22 | B | Calibration de l'incertitude du système gelé (test P061–P600 synthétique, 540 textes ; pilote réel P01–P60) | confiance de factualité c_f agrégée comme `predict_text` (définie avant mesure) ; modes règles et parseurs ; ECE 10 intervalles (largeur, effectif), Brier, AUROC, risque-couverture ; Platt et isotonique réglés sur le pilote seulement ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages ; abstention à 0.6 / 0.8 fixés à l'avance | ECE, écart confiance − exactitude, Brier, AUROC, AURC ; exactitude sélective | détection (règles) : sous-confiance −0.158 [−0.191 ; −0.126], ECE 0.158, Brier 0.182 (baseline constante 0.169), AUROC 0.681 [0.641 ; 0.718] ; modalité : AUROC 0.655, `certainty` 0.304 (inverse) ; Platt : ECE −0.045 [−0.071 ; −0.011] en règles mais Brier +0.023 [+0.008 ; +0.037] en parseurs ; abstention à 0.6 : 54.6 % d'abstention, exactitude sélective 0.894 | confiance non calibrée (sous-confiante) mais informative ; recalibration sur 47 textes réels non robuste ; aucune intégration dans le système |
+| EXP-A2-016 | 2026-11-22 | A2 | Gold : robustesse INV de l'identification de langue (dev, 10 perturbations à sens conservé) | protocole pré-inscrit (`f0bb4d0`) ; règles (`detect_language`), alphabet seul, fastText lid.176 ; graine 20261122 ; Wilson 95 % ; règle : indéterminé si n < 30, robuste si borne haute ≤ 0.05, fragile si borne basse > 0.02 | taux de bascule de la langue par perturbation et par écriture | règles : 1 bascule sur 1 314 (P3 latin 1/86) ; robuste 12 couples sur 15, indéterminé 3 (P6 arabe n = 39, P1 latin n = 60, P3 latin) ; alphabet seul fragile à P8 arabe (35/100) ; fastText fragile sur 5 perturbations latines ; idempotence et cohérence 0 échec | mesure seulement, aucune règle modifiée ; attendu « P2 fragile » non confirmé ; dev déjà vu (optimiste) |
+| EXP-A2-017 | 2026-11-22 | A2 | Gold : baseline externe fastText lid.176 contre les règles (dev) | lid.176.bin (SHA-256 `7e69ec54…`), top-1 ; ar, arz → ar ; fr → fr ; autre → erreur ; bootstrap apparié 1 000 tirages, graine 20261122 | macro-F1 de la langue | arabe : règles 0.628 vs fastText 0.185 (+0.443 [+0.364 ; +0.522]) ; latin : 0.831 vs 0.250 (+0.581 [+0.473 ; +0.703]) ; rappel tn de fastText 0 ; `t` étiquetés arz : 2/77 et 0/70 | fastText ne voit pas le tunisien ; règles conservées ; baseline rapportée aussi dans EXP-A2-016 |
+| EXP-A2-018 | 2026-11-22 | A2 | Gold : audit des fuites entre jeux par empreintes | 5 jeux vérifiés par SHA-256 (test 300, entraînement 800, dev arabe 100, dev latin 100, eval_30 34) ; empreinte brute et normalisée ; 10 paires | doublons internes ; textes partagés par paire | 0 doublon interne ; 0 recouvrement dans les 10 paires (brut et normalisé) ; 0 texte du test à retirer | précondition 2 de la mesure unique remplie ; test gelé conservé tel quel ; quasi-doublons non cherchés |
+| EXP-A2-019 | 2026-11-22 | A2 | Gold : accord entre annotateurs sur le test gelé | règle §8 du protocole Gold fixée avant (`f0bb4d0`) et avenant 2 ; annotation sans assistance ; contrôle `gold_agreement reference` | kappa de Cohen (test 300, textes communs 160) | accord humain non mesuré : seconde annotation non reçue ; test annoté par l'annotateur 1 seul (255 `t`, 45 `a`, SHA-256 `b30e7cd3…`) ; constance intra-annotateur 10/10 (pas un kappa) | référence `annotateur1_seul` ; EXP-A2-020 indicatif ; suite : seconde annotation, kappa, adjudication |
+| EXP-A2-020 | 2026-11-22 | A2 | Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé | configuration figée d'EXP-A2-015 (lr 2e-5, 4 époques, seuil 0.30), 800 textes, graines 1 à 3 ; inférence locale ; empreintes figées avant la mesure (`f4dd17e`) ; IC bootstrap 1 000 tirages par graine | rappel et précision `tn` (test, 255 `t` + 45 `a`) ; fausses alertes sur une presse neuve ; macro-F1 eval_30 | rappel 0.898 ± 0.021 vs 0.392 (lexique seul) ; précision 0.952 ± 0.011 vs 0.980 ; presse 8.4 % (règles 0 %) ; eval_30 0.913 vs 0.943 ; critères 1 et 2 atteints, 3 et 4 non atteints | indicatif (un seul annotateur) ; cascade NON intégrée à `normalize.py` ; suite : négatifs de presse à l'entraînement, seuil sur un dev de presse distinct |
 
 ## Entrées
+
+### EXP-A2-020 — Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : question de recherche du protocole pré-inscrit du modèle tunisien
+  (`docs/lot-a2_modele_tn_protocole.md`) : la cascade relève-t-elle le rappel du tunisien en
+  lettres arabes sans perdre en précision ? Quatre critères fixés avant (§4), tous nécessaires :
+  rappel `tn` ≥ 0.70 ; précision `tn` ≥ 0.90 ; ≤ 1 % de fausses alertes sur une presse neuve ;
+  aucune baisse du macro-F1 sur eval_30. **Mesure unique** (protocole Gold §9, `f0bb4d0`).
+- **Données** (toutes les empreintes figées avant la mesure, commit `f4dd17e`, 2026-11-22 14:26 ;
+  détail : `docs/lot-a2_gold_empreintes_avant_mesure.md`) :
+  - test gelé : 300 textes TSAC en lettres arabes (liste ordonnée `a579a57d…`), référence de
+    l'annotateur 1 seul (EXP-A2-019) : 255 `t`, 45 `a`, SHA-256 `b30e7cd3…` ; aucun `f` ni `x` ;
+  - presse neuve : Leipzig `ara_news_2020_10K` (année la plus récente ≠ 2022, règle du §9 ;
+    archive `62e1c0a4…`, 10 000 phrases), 300 phrases tirées avec la graine 42 (`d78ff4f3…`) ;
+  - eval_30 : 34 phrases (`1d0bcfaa…`), non-régression ;
+  - entraînement : 800 textes (`final_train.tsv`, `39a3643b…`, même empreinte que le fichier
+    d'EXP-A2-015) ; manifeste de la mesure `cdfac340…`.
+- **Méthode / configuration** :
+  - cascade figée (EXP-A2-015) : règles = `tn` → `tn` ; sinon, texte consulté (règles = `ar`,
+    écriture arabe ou mixte) → `tn` si la probabilité de MARBERTv2 atteint 0.30, sinon `ar` ;
+    sinon, sortie des règles ; textes consultés : test 198/300, eval_30 11/34, presse 300/300 ;
+  - entraînement final unique sur les 800 textes, graines 1, 2, 3 (avenant 2, `f3bfe6a`) :
+    `UBC-NLP/MARBERTv2`, lr 2e-5, 4 époques, lots de 16, longueur 128, échauffement 10 %, AdamW
+    (décroissance 0.01) ; Kaggle, session interactive du 2026-11-22 vers 13 h, 3.3 min, torch
+    2.11.0+cu130, transformers 5.20.2 ; seul `final_train.tsv` a été envoyé ;
+  - prédiction en local sur CPU (torch 2.11.0+cpu, transformers 5.20.2), après vérification de
+    l'empreinte de chaque fichier de modèle ; les textes du test, d'eval_30 et de la presse n'ont
+    jamais quitté le poste ;
+  - critères jugés sur la moyenne des 3 graines ; IC bootstrap percentile (1 000 tirages, graine
+    20261122) par graine ; Wilson pour la presse ; baseline « lexique seul » =
+    `normalize(texte).lang` (même calcul que la partie règles de la cascade, `d393517`) ; critère
+    4 : moyenne de la cascade ≥ macro-F1 des règles mesuré dans la même exécution (0.94 rapporté).
+- **Code** : `normalization/gold_kaggle_inputs.py`, `notebooks/lot_a2/marbert_final.ipynb`,
+  `normalization/gold_predict_local.py` (`744a287`), `normalization/gold_final.py` (`595217d`,
+  `744a287`, `d393517`) ; mesure exécutée une fois au commit `f4dd17e`, dossier `normalization/`
+  sans modification non commitée (champ `code` du JSON de résultat ; le contrôle ne porte que sur
+  ce dossier) :
+  `python -X utf8 -m normalization.gold_final --manifeste <manifeste> --out-dir <hors dépôt>` ;
+  résultat `lot-a2_gold_final_passage1_20261122.json`, SHA-256
+  `0b7c07f9a42e53ff46a465f85b8bffdd220ebbbf67d38e2bd9bf370dac6430d3` (passage 1, verrou posé).
+- **Résultats** (test, 300 textes `t` / `a`) :
+
+  | Système | Rappel `tn` [IC 95 %] | Précision `tn` [IC 95 %] |
+  |---|---|---|
+  | lexique seul (baseline) | 0.392 [0.337 ; 0.451] (100/255) | 0.980 [0.947 ; 1.000] (100/102) |
+  | cascade, graine 1 | 0.890 [0.852 ; 0.927] (227/255) | 0.962 [0.935 ; 0.983] (227/236) |
+  | cascade, graine 2 | 0.882 [0.842 ; 0.920] (225/255) | 0.953 [0.925 ; 0.978] (225/236) |
+  | cascade, graine 3 | 0.922 [0.887 ; 0.951] (235/255) | 0.940 [0.910 ; 0.968] (235/250) |
+  | cascade, moyenne ± écart-type | **0.898 ± 0.021** | **0.952 ± 0.011** |
+
+  | Critère (protocole §4) | Valeur | Verdict |
+  |---|---|---|
+  | 1. rappel `tn` ≥ 0.70 | 0.898 | atteint |
+  | 2. précision `tn` ≥ 0.90 | 0.952 | atteint |
+  | 3. fausses alertes sur la presse ≤ 1 % | 0.084 ± 0.005 (25, 27, 24 sur 300 ; Wilson [0.057 ; 0.120], [0.063 ; 0.128], [0.054 ; 0.116]) ; règles seules 0/300 [0 ; 0.013] | non atteint |
+  | 4. macro-F1 eval_30 ≥ règles (0.9426) | 0.913 ± 0.031 (graines : 0.9428, 0.9138, 0.8809) | non atteint |
+
+  Conclusion du script : « indicatif : référence d'un seul annotateur, accord humain non mesuré ;
+  pas de conclusion au sens du protocole ».
+- **Analyse** :
+  - sur le test, la cascade fait ce pour quoi elle a été conçue : le rappel du tunisien en lettres
+    arabes passe de 0.39 à 0.90, la précision restant au-dessus de 0.94 ; pour le rappel, les IC
+    par graine (bornes basses ≥ 0.84) sont loin de celui de la baseline (borne haute 0.45) ;
+  - mais elle classe en tunisien 8.4 % de phrases de presse en arabe standard, contre 0 pour les
+    règles, et elle baisse le macro-F1 d'eval_30 en moyenne (seule la graine 1 est au-dessus des
+    règles, de très peu : 0.9428 contre 0.9426 ; 34 phrases, l'écart entre graines est large) ;
+    deux des quatre conditions nécessaires manquent ;
+  - comparaison avec EXP-A2-015 (validation croisée sur l'entraînement) : rappel 0.966 ± 0.005 en
+    validation croisée contre 0.898 sur le test, précision 0.901 contre 0.952 ; la validation
+    croisée était optimiste en rappel (grille et seuil choisis sur les mêmes prédictions hors pli) ;
+    baseline 0.480 en validation croisée contre 0.392 sur le test ;
+  - **hypothèse NON vérifiée** : le modèle n'a vu que des commentaires (TSAC), jamais de presse ;
+    il a pu apprendre le registre « commentaire » plutôt que le dialecte, ce qui expliquerait les
+    fausses alertes sur l'arabe standard journalistique ; rien dans cette mesure ne le teste ;
+  - limites : référence d'un seul annotateur (EXP-A2-019), qui a aussi annoté l'entraînement et
+    écrit le lexique ; test tiré de TSAC, comme les marques du lexique ; presse d'une seule année et
+    d'une seule source ; écarts déclarés avant la mesure (§7 de
+    `docs/lot-a2_gold_empreintes_avant_mesure.md`) : a) une seule exécution, en session interactive
+    Kaggle ; b) T4 x2 proposé, un seul GPU utilisé (EXP-A2-015 : un T4) ; c) inférence locale sur
+    CPU ; d) antériorité des graines et de la règle « annotateur 1 seul » (`f0bb4d0`, 10:36,
+    avant l'annotation du test) ; e) effectifs `tn` prédits visibles avant la mesure (sur la
+    presse, ils fixaient déjà le critère 3).
+- **Décision / suite** : résultat **indicatif** ; **cascade NON intégrée à `normalize.py`**
+  (protocole du modèle tunisien §4 : les quatre conditions sont nécessaires ; de plus, `normalize()`
+  reste en bibliothèque standard) ; le pipeline garde les règles. Suite, dans une nouvelle
+  expérience avec son propre protocole : ajouter des négatifs de presse à l'entraînement et régler
+  le seuil sur un dev de presse distinct (jamais sur cette presse ni sur le test) ; seconde
+  annotation, kappa et adjudication ; toute nouvelle mesure sur ce test sera déclarée comme
+  2e passage.
+
+### EXP-A2-019 — Gold : accord entre annotateurs sur le test gelé (non mesuré)
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : mesurer l'accord entre deux annotateurs indépendants sur le test gelé
+  (300) et sur les 160 textes communs de l'entraînement (§8 du protocole Gold). Règle fixée avant
+  (`f0bb4d0`, 2026-11-22 10:36, puis avenant 2 `f3bfe6a`) : si la seconde annotation n'est pas
+  complète au moment de la mesure, la référence est l'annotateur 1 seul, la mention est « accord
+  humain non mesuré » et le résultat d'EXP-A2-020 est indicatif.
+- **Données** :
+  - test gelé : 300 textes (liste ordonnée `a579a57d…`), annotés par l'annotateur 1 seul, sans
+    assistance : aucune proposition de LLM (colonne `llm_label` vide 300/300) ; 255 `t`, 45 `a`,
+    0 `f`, 0 `x` ; référence gelée en lecture seule à 11 h 23, SHA-256
+    `b30e7cd3324ded9b8114ed233b1dfd465c19736e23cb510a88fc97668cc62149` ;
+  - 160 textes communs : seconde annotation demandée à l'équipe le 2026-11-22, non reçue.
+- **Méthode / configuration** : `normalization/gold_agreement.py` (`595217d`) prêt (kappa de Cohen
+  avec IC bootstrap, matrice, lignes en désaccord) mais sans objet faute de seconde annotation ;
+  seule la commande `reference` a été lancée (300 lignes, même liste ordonnée, aucune « ? ») ;
+  contrôle de constance : les 10 premières lignes du test ont été annotées deux fois par
+  l'annotateur 1 (Bloc-notes, puis outil d'annotation).
+- **Code** : `python -X utf8 -m normalization.gold_agreement reference --fichier <référence>`.
+- **Résultats** :
+  - accord humain **non mesuré** : aucun kappa n'est rapporté, ni pour le test ni pour les 160
+    textes communs ;
+  - constance intra-annotateur : 10/10 étiquettes identiques (Wilson [0.72 ; 1.00]) ; ce n'est pas
+    un accord entre annotateurs ;
+  - référence contrôlée : 300 lignes, 255 `t`, 45 `a`, SHA-256 `b30e7cd3…`.
+- **Analyse** : la référence repose sur une seule personne, qui a aussi annoté l'entraînement et
+  écrit le lexique ; sur des textes du même type, l'accord entre annotateurs en lettres arabes était
+  de 0.65 (kappa, EXP-A2-007) : une seconde annotation pourrait changer une part non négligeable des
+  étiquettes. La constance sur 10 textes ne mesure que la stabilité d'une même personne.
+- **Décision / suite** : règle du §8 et avenant 2 appliqués : référence `annotateur1_seul`,
+  EXP-A2-020 indicatif. Suite : seconde annotation des 160 textes communs et des 300 textes du
+  test, sans voir les étiquettes de l'annotateur 1 ; kappa, adjudication ; une nouvelle mesure
+  sur la référence adjugée serait un 2e passage déclaré.
+
+### EXP-A2-018 — Gold : audit des fuites entre jeux, par empreintes
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : vérifier qu'aucun texte du test gelé ne figure déjà dans l'entraînement
+  du modèle tunisien ou dans le dev (§7 du protocole Gold `docs/lot-a2_protocole_gold.md`, commité
+  avant toute mesure : `f0bb4d0`, 2026-11-22 10:36). Règle fixée avant : tout recouvrement du test
+  avec l'entraînement ou le dev impose un retrait avant la mesure unique, par avenant daté.
+- **Données** : cinq jeux, empreintes vérifiées par le script avant lecture : test gelé (300,
+  liste ordonnée `a579a57d…`), entraînement (800, liste ordonnée `5b4f40b9…`), dev lettres arabes
+  (fichier `a59f3d27…`, 100 lignes), dev lettres latines (fichier `1703f003…`, 100 lignes : toutes
+  les lignes, y compris les textes non décidés), eval_30 (fichier `1d0bcfaa…`, 34). Seuls les
+  textes sont lus, jamais les étiquettes.
+- **Méthode / configuration** : deux empreintes SHA-256 par texte (texte brut sans espaces de bord ;
+  `" ".join(normalize(texte).text.split())`) ; doublons internes de chaque jeu ; textes partagés pour
+  chacune des 10 paires de jeux ; effectifs seulement.
+- **Code** : `normalization/gold_leakage.py` (commit `5d4978e`) ; exécution au commit `595217d`,
+  dossier `normalization/` sans modification non commitée (le contrôle ne porte que sur ce
+  dossier) ; `python -X utf8 -m normalization.gold_leakage --out-dir <hors dépôt>` ; résultats
+  `lot-a2_gold_fuites_20261122.json` (effectifs seulement) et fichier local des numéros de ligne,
+  hors dépôt.
+- **Résultats** :
+  - doublons internes : 0 dans chacun des cinq jeux, en empreinte brute comme normalisée ;
+  - textes partagés : 0 dans chacune des 10 paires (brut et normalisé), dont test / entraînement,
+    test / dev arabe, test / dev latin et test / eval_30 ;
+  - décision de la règle : 0 texte du test à retirer ; 0 erreur de traitement.
+- **Analyse** : la disjonction attendue par construction (le tirage du 2026-11-07 excluait tous les
+  textes déjà annotés, `normalization.model_tn_data`) est confirmée, y compris après normalisation.
+  Limites : seuls les doublons exacts sont repérés, pas les quasi-doublons (texte reformulé, ajout
+  d'un mot) ; l'audit ne dit rien du recouvrement avec les corpus qui ont servi à écrire le lexique
+  (TSAC, limite déjà écrite dans le protocole du modèle tunisien, §2).
+- **Décision / suite** : précondition 2 de la mesure unique (§9) remplie ; test gelé conservé tel
+  quel (300 textes) ; aucun avenant de retrait.
+
+### EXP-A2-017 — Gold : baseline externe fastText lid.176 contre les règles du Lot A2 (dev)
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : donner une baseline externe forte (§6 du protocole Gold, `f0bb4d0`) :
+  que fait un identifiant de langue générique face aux règles du Lot A2 ? Attendu écrit avant : lid.176
+  n'a pas d'étiquette tunisienne, son rappel `tn` est nul par construction.
+- **Données** : dev d'EXP-A2-009 (jeux de mise au point, déjà vus), empreintes vérifiées : lettres
+  arabes 100 (77 `t`, 23 `a`), `a59f3d27…` ; lettres latines 86 décidés (70 `t`, 16 `f`), `1703f003…`.
+- **Méthode / configuration** :
+  - modèle `lid.176.bin` (fastText, 176 langues, CC BY-SA 3.0), téléchargé le 2026-11-22 depuis
+    `https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin` dans
+    `models/checkpoints/` (non versionné), 131 266 198 octets, SHA-256
+    `7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e`, vérifié avant chargement ;
+  - paquet `fasttext-wheel` 0.9.2 (déjà déclaré dans `requirements.txt`), importé seulement par le
+    module de baseline, jamais par `normalize()` ;
+  - incompatibilité contournée : avec numpy 2.2.6, `model.predict` de fasttext 0.9.2 lève
+    `ValueError` (`copy=False`) ; on appelle la fonction C++ `model.f.predict(texte, 1, 0.0,
+    "replace")`, les sauts de ligne étant remplacés par des espaces ;
+  - étiquette la plus probable (top-1, sans seuil) ; correspondance fixée avant : `ar`, `arz` → `ar` ;
+    `fr` → `fr` ; toute autre → `autre` (erreur) ; chiffre informatif séparé : part des `t` étiquetés
+    `arz` ;
+  - écart apparié règles − fastText, bootstrap percentile 1 000 tirages, graine 20261122.
+- **Code** : `normalization/baseline_fasttext.py` (commit `9719e2a`) ; exécution au commit `595217d`,
+  dossier `normalization/` sans modification non commitée (le contrôle ne porte que sur ce
+  dossier) ; `python -X utf8 -m normalization.baseline_fasttext --out-dir <hors dépôt>` ;
+  résultats `lot-a2_gold_fasttext_dev_20261122.json` (hors dépôt, chiffres seulement).
+- **Résultats** :
+
+  | Jeu | n | fastText exactitude / macro-F1 | Règles exactitude / macro-F1 | Règles − fastText, macro-F1 [IC 95 %] | Règles − fastText, exactitude [IC 95 %] |
+  |---|---|---|---|---|---|
+  | lettres arabes | 100 | 0.220 / 0.185 | 0.640 / 0.628 | +0.443 [+0.364 ; +0.522] | +0.420 [+0.330 ; +0.520] |
+  | lettres latines | 86 | 0.081 / 0.250 | 0.895 / 0.831 | +0.581 [+0.473 ; +0.703] | +0.814 [+0.721 ; +0.895] |
+
+  - par classe, fastText : `tn` rappel 0 sur les deux jeux ; `ar` rappel 0.957 (22/23), précision
+    0.229 ; `fr` rappel 0.438 (7/16), précision 0.583 ;
+  - étiquettes brutes de lid.176 : lettres arabes `ar` 94, `fa` 3, `arz` 2, `ps` 1 ; lettres latines
+    18 étiquettes différentes, dont `en` 38, `fr` 12, `id` 5, `pl` 4 ;
+  - `t` étiquetés `arz` (informatif, hors score) : 2/77 en lettres arabes (Wilson [0.007 ; 0.090]),
+    0/70 en lettres latines ;
+  - 0 erreur de traitement.
+- **Analyse** : lid.176 ne voit pas le tunisien, comme attendu. En lettres arabes, il le confond
+  surtout avec l'arabe standard (`ar`), très rarement avec l'égyptien (`arz`, 2/77) : il se comporte
+  presque comme la baseline « tout arabe standard ». En lettres latines, l'arabizi est dispersé sur
+  de nombreuses langues, l'anglais en tête, et même le français n'est reconnu que pour 7 textes sur
+  16 (textes courts et informels). L'écart en faveur des règles est net et son IC exclut 0 sur les
+  deux jeux. Limites : le dev a servi à écrire les règles, la comparaison leur est donc favorable
+  (lid.176 n'a rien appris sur ces textes) ; la correspondance `arz` → `ar` est un choix fixé avant ;
+  top-1 sans seuil de confiance.
+- **Décision / suite** : baseline externe du Gold ; fastText ne remplace pas les règles ; il est
+  aussi rapporté comme système de comparaison dans EXP-A2-016.
+
+### EXP-A2-016 — Gold : robustesse INV de l'identification de langue (dev, 10 perturbations)
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : la langue prédite reste-t-elle la même quand on modifie la surface d'un
+  texte sans en changer le sens (critère Gold « INV ») ? **Mesure seulement** : aucune règle n'est
+  modifiée. Protocole pré-inscrit `docs/lot-a2_protocole_gold.md` §5, commit `f0bb4d0`
+  (2026-11-22 10:36), avant toute mesure. Attendu écrit avant : P2 (tout en majuscules) risque
+  d'être fragile (test `xfail` « mot seul tout en majuscules »).
+- **Données** : dev d'EXP-A2-009 (jeux de mise au point, déjà vus), empreintes vérifiées par le
+  script : lettres arabes 100 (77 `t`, 23 `a`), `a59f3d27…` ; lettres latines 86 décidés (70 `t`,
+  16 `f`), `1703f003…`. Ni le test gelé ni eval_30.
+- **Méthode / configuration** :
+  - perturbations du §5, une à la fois ; un texte n'est compté que si la perturbation le modifie ;
+    tirage `random.Random("20261122-<code>-<ligne>")` ;
+  - détails fixés dans le code avant la mesure (commit `0d3a6ed`, 2026-11-22 11:05) : P1 minuscules
+    et P2 majuscules (lettres latines) ; P3 une lettre d'un mot répétée 3 fois ; P4 un tatweel après
+    une lettre arabe qui s'attache à la suivante ; P5 une haraka (fatha, damma, kasra, soukoun) après
+    chaque lettre arabe avec la probabilité 0.3, au moins une ; P6 « لا » remplacé par la ligature
+    U+FEFB ; P7 un émoji parmi 😂 ❤ 👍 🔥 en fin de texte ; P8 l'URL `https://example.com/article`
+    en fin de texte ; P9 « !!! » en fin de texte ; P10 chaque espace remplacée au hasard par deux
+    espaces ou une espace insécable ;
+  - systèmes : règles du Lot A2 (`detect_language`, comportement de `c95b9b4`), baseline « alphabet
+    seul » (EXP-A2-011), fastText lid.176 (EXP-A2-017) ;
+  - taux de bascule avec intervalle de Wilson à 95 % ; règle fixée avant : indéterminé si n < 30,
+    robuste si la borne haute ≤ 0.05, fragile si la borne basse > 0.02, sinon indéterminé ; avec
+    aucune bascule, « robuste » n'est atteignable qu'à partir d'environ 73 textes ;
+  - exactitude et macro-F1 avant / après, écart apparié, bootstrap percentile 1 000 tirages,
+    graine 20261122 ; invariants sans étiquette : idempotence de `normalize()` et cohérence
+    `detect_language(x) == normalize(x).lang`.
+- **Code** : `normalization/gold_robustness.py` et `gold_common.py` (commits `0d3a6ed`, `9719e2a`) ;
+  exécution au commit `595217d`, dossier `normalization/` sans modification non commitée (le
+  contrôle ne porte que sur ce dossier) ;
+  `python -X utf8 -m normalization.gold_robustness --out-dir <hors dépôt> --systemes regles,alphabet,fasttext` ;
+  résultats `lot-a2_gold_inv_dev_20261122.json` (hors dépôt, chiffres seulement).
+- **Résultats** (bascules / n ; [Wilson 95 %] ; décision) :
+
+  | Jeu | Perturbation | n | Règles | Alphabet seul | fastText |
+  |---|---|---|---|---|---|
+  | arabe | P3 élongation | 100 | 0 [0 ; 0.037] robuste | 0 robuste | 3 [0.010 ; 0.085] indéterminé |
+  | arabe | P4 tatweel | 100 | 0 robuste | 0 robuste | 1 [0.002 ; 0.055] indéterminé |
+  | arabe | P5 diacritiques | 100 | 0 robuste | 0 robuste | 2 [0.006 ; 0.070] indéterminé |
+  | arabe | P6 ligature | 39 | 0 [0 ; 0.090] indéterminé | 0 indéterminé | 2 [0.014 ; 0.169] indéterminé |
+  | arabe | P7 émoji | 100 | 0 robuste | 0 robuste | 1 [0.002 ; 0.055] indéterminé |
+  | arabe | P8 URL | 100 | 0 robuste | **35 [0.264 ; 0.448] fragile** | 3 [0.010 ; 0.085] indéterminé |
+  | arabe | P9 ponctuation | 100 | 0 robuste | 0 robuste | 2 [0.006 ; 0.070] indéterminé |
+  | arabe | P10 espaces | 100 | 0 robuste | 0 robuste | 3 [0.010 ; 0.085] indéterminé |
+  | latin | P1 minuscules | 60 | 0 [0 ; 0.060] indéterminé | 0 indéterminé | 3 [0.017 ; 0.137] indéterminé |
+  | latin | P2 majuscules | 85 | 0 [0 ; 0.043] robuste | 0 robuste | **12 [0.083 ; 0.231] fragile** |
+  | latin | P3 élongation | 86 | 1 [0.002 ; 0.063] indéterminé | 0 robuste | **6 [0.032 ; 0.144] fragile** |
+  | latin | P7 émoji | 86 | 0 [0 ; 0.043] robuste | 0 robuste | 2 [0.006 ; 0.081] indéterminé |
+  | latin | P8 URL | 86 | 0 robuste | 0 robuste | **8 [0.048 ; 0.173] fragile** |
+  | latin | P9 ponctuation | 86 | 0 robuste | 0 robuste | **5 [0.025 ; 0.129] fragile** |
+  | latin | P10 espaces | 86 | 0 robuste | 0 robuste | **10 [0.064 ; 0.201] fragile** |
+
+  - règles : 1 bascule sur 1 314 textes perturbés (P3 latin, 1/86) ; robuste sur 12 couples sur 15 ;
+    indéterminé sur 3 : P6 arabe et P1 latin (effectifs 39 et 60, sous les 73 textes nécessaires
+    sans bascule) et P3 latin (1 bascule, borne haute 0.063) ;
+  - macro-F1 des règles inchangé partout, sauf P3 latin : 0.831 → 0.817 (écart −0.015
+    [−0.051 ; 0.000]) ; dev arabe 0.628, dev latin 0.831 avant perturbation (EXP-A2-011 : 0.63 / 0.83) ;
+  - alphabet seul : fragile à P8 sur le dev arabe (35/100 ; macro-F1 0.187 → 0.159, écart −0.028
+    [−0.079 ; +0.019]) ;
+  - fastText : fragile sur 5 perturbations latines (P2, P3, P8, P9, P10), indéterminé ailleurs ;
+    seul écart de macro-F1 dont l'IC exclut 0 : P2 latin, 0.250 → 0.105 (−0.145 [−0.271 ; −0.018]) ;
+  - invariants : idempotence 0/100 et 0/86 échecs ; cohérence 0/100 et 0/86 (Wilson haut 0.037 et
+    0.043) ; 0 erreur de traitement.
+- **Analyse** :
+  - les règles du Lot A2 sont stables sous ces perturbations : la normalisation (diacritiques,
+    tatweel, formes de présentation, élongation, espaces) et la protection des URL et émojis font
+    leur travail ; la seule bascule (une élongation en lettres latines) n'est pas analysée ici, la
+    ligne n'étant pas affichée ;
+  - **attendu « P2 fragile » : NON confirmé sur ce dev** (0/85) ; la limite connue porte sur un mot
+    seul en majuscules, pas sur des phrases ;
+  - la baseline « alphabet seul » bascule dès que les 22 lettres latines de l'URL dépassent le
+    nombre de lettres arabes du texte (35 textes sur 100) : c'est le défaut que la protection des
+    URL évite aux règles ;
+  - fastText est instable sur l'arabizi (casse, ponctuation, espaces, URL) : ses prédictions,
+    dispersées sur de nombreuses langues (EXP-A2-017), changent au moindre détail de surface ;
+  - limites : le dev a servi à la mise au point des règles (chiffres optimistes, ce n'est pas une
+    généralisation) ; perturbations synthétiques, une à la fois ; mesure des règles seulement, pas
+    de la cascade MARBERTv2 ; P1 et P6 ne peuvent pas être déclarés robustes avec ces effectifs.
+- **Décision / suite** : résultat INV du Gold retenu tel quel ; aucune correction (mesure seulement).
+  Suite possible, hors Gold : mesurer la cascade sous les mêmes perturbations.
 
 ### EXP-B-015 — Calibration de l'incertitude du système gelé
 - **Date** : 2026-11-22
@@ -635,6 +932,7 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 - **Décision** : Tiny Aya écarté. Le comportement d'abstention dépend fortement du modèle (Aya 8B ne
   s'abstient jamais, Tiny Aya presque toujours) : l'abstention doit être contrôlée par le système.
   Note : Aya Expanse 8B n'est plus disponible dans l'API Cohere (retiré le 4 avril 2026).
+
 ### EXP-B-014 — Robustesse (INV) du système gelé : perturbations à sens conservé
 - **Date** : 2026-11-20
 - **Auteur / Lot** : Membre 3 / Lot B
