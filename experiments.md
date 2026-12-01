@@ -82,12 +82,19 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-A2-011 | 2026-10-26 | A2 | Revue Bronze : baselines triviales, gel des jeux, normaliseur mesuré, erreurs en 5 familles | `python -X utf8 -m normalization.review` ; baselines « majorité » et « alphabet seul » | macro-F1 langue (test eval_30 ; dev TSAC) ; nombres conservés | test : 0.94 contre 0.19 (majorité) et 0.50 (alphabet seul) ; dev arabe 0.63 contre 0.43 ; dev latin 0.83 contre 0.45 ; nombres 29/29 | chiffres de la revue ; suite : test TSAC neuf, jamais vu |
 | EXP-A2-012 | 2026-11-06 | A2 | Silver : lexique élargi et retrait des affixes | `python -X utf8 -m normalization.silver_tuning tune` ; 8 configurations (seuil `MIN_TEXTS` 12 / 8 / 6 / 4 × retrait des affixes) ; dev arabe coupé en deux moitiés fixes (SHA-256) | macro-F1, rappel et précision `tn` (moitié « reglage », N = 47) ; fausses alertes PADT dev | actuel : 0.65, 0 alerte ; seuil 8 + affixes : 0.72 mais 2 alertes ; seuil 4 + affixes : 48 alertes | non retenu, configuration actuelle conservée ; suite : filtrer les candidats contre une grande référence d'arabe standard |
 | EXP-A2-013 | 2026-11-06 | A2 | Silver : candidats filtrés par une grande référence d'arabe standard (Leipzig) | `silver_tuning tune --leipzig` : seuil 12 / 8 / 6 / 4 × occurrences tolérées dans Leipzig News 2022 300K (0 / 2 / 5) × affixes ; mesure unique `final --min-texts 4 --max-leipzig 0` | macro-F1 et rappel `tn` (dev, moitié « mesure », N = 53) ; fausses alertes PADT test ; eval_30 | mesure : 0.61 → 0.68, rappel 0.51 → 0.61, précision 1.00 → 1.00 ; eval_30 0.94 → 0.94 ; PADT test 0 → 1 alerte sur 680 | non activé (critère d'adoption : 0 alerte sur PADT test) ; gain confirmé sur données neuves ; suite : analyse de l'alerte, nouvelle presse de test |
+| EXP-A2-014 | 2026-11-15 | A2 | Silver : significativité, stabilité sur 3 graines, baseline neuronale, courbe d'apprentissage | `silver_stats bootstrap` (1 000 tirages, graine 20261115) ; `silver_stats seeds` : régression logistique livrée contre perceptron multicouche (64 neurones, mêmes n-grammes), graines 13 / 42 / 2026 ; `silver_stats curve` : 10 / 25 / 50 / 100 % | écart de macro-F1 et IC 95 % ; macro-F1 arabizi / français (moyenne ± écart-type) | eval_30 : +0.45 [+0.34 ; +0.55] contre l'alphabet seul, p < 0.001 ; régression logistique 0.834 ± 0.001 contre perceptron 0.800 ± 0.091, 0 fausse alerte sur 816 ; courbe 0.755 → 0.806 → 0.829 → 0.834 | régression logistique conservée ; gain significatif confirmé ; suite : textes courts proches du français |
+| EXP-A2-015 | 2026-11-15 | A2 | Modèle appris : MARBERTv2 en cascade derrière le lexique, validation croisée sur l'entraînement | `notebooks/lot_a2/marbert_cv.ipynb` (Kaggle, GPU T4) ; 800 commentaires TSAC annotés (629 t, 171 a ; annotateur 1) ; 5 plis × 5 graines ; lr 2e-5 / 5e-5 × 1 à 4 époques ; seuil = meilleur rappel tn avec précision ≥ 0.90 | rappel, précision tn, macro-F1 hors pli (moyenne ± écart-type sur 5 graines) | lexique seul : rappel 0.480, précision 0.968, macro-F1 0.565 ; cascade retenue (lr 2e-5, 4 époques, seuil 0.30) : rappel 0.966 ± 0.005, précision 0.901 ± 0.003, macro-F1 0.817 ± 0.006 | préliminaire et optimiste ; configuration figée pour la mesure unique sur le test gelé (après double annotation et adjudication) |
 | EXP-B-009 | 2026-11-14 | B | Réanalyse du pilote de 60 textes (macro-F1, bootstrap apparié contre la baseline) et ablation des composants | extracteur du Lot B inchangé depuis EXP-B-008, modes règles et parseurs ; `evaluate_double` et `ablation` (commit `88cdb36`) ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | macro-F1 de détection et de modalité, extracteur − baseline ; écarts d'ablation | détection : +0.172 [+0.044 ; +0.288] (Achraf), +0.229 [+0.067 ; +0.361] (Ghofrane), +0.221 [+0.061 ; +0.365] (accord) ; modalité : IC excluant 0 contre les 3 gold en parseurs, contre Achraf seulement en règles ; ablation : factualité −0.324 sur eval_30, verbes de parole −5/22 triplets, lexiques de modalité défavorables sur le pilote | eval_30 et pilote = jeux de mise au point (optimistes) ; mesure sur test gelé : EXP-B-010 ; lexiques de modalité non retouchés d'ici là |
 | EXP-B-010 | 2026-11-15 | B | Mesure du système gelé sur un jeu jamais vu (P061–P600 : 540 textes synthétiques générés par un modèle de langue, un annotateur) | extracteur gelé (`1826244`, aucune modification avant la mesure), modes règles et parseurs ; unité texte ; IC graine 20261015, 1000 tirages ; apparié contre la baseline graine 42, 2000 tirages | détection (exactitude, précision, rappel, macro-F1) ; modalité (exactitude, macro-F1) ; par langue / écriture | détection macro-F1 0.771 [0.733 ; 0.806] vs 0.345 (Δ +0.426 [+0.391 ; +0.460]) ; précision 0.714, rappel 0.986 ; modalité exactitude 0.733 vs 0.385, macro-F1 0.734 ; parseurs − règles non établi (+0.004 [−0.004 ; +0.013]) | première mesure non optimiste du Lot B ; un seul annotateur ; suite : erreurs opinion / souhait / rapporté → assertif, tunisien en lettres arabes, comparaison avec le Lot C |
 | EXP-B-011 | 2026-11-15 | B | Mesure exploratoire sur silver_40 (n = 40, une annotation indépendante non garantie, SPO n = 10 dont 3 réserves ouvertes, aucun texte tn en lettres arabes) | extracteur gelé (`1826244`), modes règles et parseurs ; `evaluate_double` (détection, modalité) et `evaluate --eval-set` (SPO, coréférence) ; IC graine 20261015, 1000 tirages | kappa ; détection et modalité par provenance (TArC / Tunifact fr / Tunifact ar) ; triplet exact, F1 de jetons, `resolved_text` | kappa label 0.660 (38 textes ; TArC seul 0.347) ; TArC : 24 textes sur 30 prédits affirmation, aucune affirmation gold chez Ghofrane ; modalité exactitude 0.395 (38) ; triplet exact 1/7 (règles) et 2/7 (parseurs) sans réserve, 0/3 avec réserve ; coréférence 0/1 | exploratoire, non comparable à EXP-B-010 ; 5 textes Tunifact déjà dans le pilote P01–P60 ; suite : arbitrage des réserves, eval_100 |
 | EXP-B-013 | 2026-11-20 (XLM-R : 2026-11-21) | B | Question de recherche 1 : extracteur gelé contre le TF-IDF et XLM-R + LoRA du Lot C (112 textes synthétiques du test du Lot C dans P061–P600) | extracteur gelé (mesure sur `a48e447`), modes règles et parseurs, unité texte ; TF-IDF d'EXP-C-010 reproduit (0.6435) ; XLM-R : 3 graines (42, 123, 2026), prédictions exportées par le Lot C ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | macro-F1 binaire de détection | Lot B 0.803 vs TF-IDF 0.825 vs XLM-R 0.851 ± 0.015 vs baseline 0.345 ; **tn (60)** : Lot B 0.707, TF-IDF 0.817, XLM-R 0.816 ± 0.030, Lot B − XLM-R −0.109 ± 0.030, non établi pour aucune graine ; tn en lettres arabes (18) : −0.365 ± 0.032, établi pour les 3 graines | aucune différence globale établie ; Lot B nettement derrière en tunisien en lettres arabes ; un seul annotateur |
 | EXP-B-014 | 2026-11-20 | B | Robustesse (INV) du système gelé : 7 perturbations à sens conservé sur P061–P600 (540 textes synthétiques) | une perturbation par texte et par type, graine 20261015, empreinte `c8b2a266…` ; modes règles et parseurs ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | taux de changement de `is_claim` / `modality` ; Δ macro-F1 de détection | ponctuation −0.137 [−0.178 ; −0.097] (12 % de changements), presque tout sur les questions sans mot interrogatif du lexique (39 sur 40 contre 0 sur 10) ; fautes −0.019 ; casse et diacritiques 0 ; langue A2 changée par l'arabizi 11.6 % | reconnaissance des questions dépendante du « ? » ; lexique interrogatif de 6 entrées ; non corrigé (système gelé) |
 | EXP-B-015 | 2026-11-22 | B | Calibration de l'incertitude du système gelé (test P061–P600 synthétique, 540 textes ; pilote réel P01–P60) | confiance de factualité c_f agrégée comme `predict_text` (définie avant mesure) ; modes règles et parseurs ; ECE 10 intervalles (largeur, effectif), Brier, AUROC, risque-couverture ; Platt et isotonique réglés sur le pilote seulement ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages ; abstention à 0.6 / 0.8 fixés à l'avance | ECE, écart confiance − exactitude, Brier, AUROC, AURC ; exactitude sélective | détection (règles) : sous-confiance −0.158 [−0.191 ; −0.126], ECE 0.158, Brier 0.182 (baseline constante 0.169), AUROC 0.681 [0.641 ; 0.718] ; modalité : AUROC 0.655, `certainty` 0.304 (inverse) ; Platt : ECE −0.045 [−0.071 ; −0.011] en règles mais Brier +0.023 [+0.008 ; +0.037] en parseurs ; abstention à 0.6 : 54.6 % d'abstention, exactitude sélective 0.894 | confiance non calibrée (sous-confiante) mais informative ; recalibration sur 47 textes réels non robuste ; aucune intégration dans le système |
+| EXP-A2-016 | 2026-11-22 | A2 | Gold : robustesse INV de l'identification de langue (dev, 10 perturbations à sens conservé) | protocole pré-inscrit (`f0bb4d0`) ; règles (`detect_language`), alphabet seul, fastText lid.176 ; graine 20261122 ; Wilson 95 % ; règle : indéterminé si n < 30, robuste si borne haute ≤ 0.05, fragile si borne basse > 0.02 | taux de bascule de la langue par perturbation et par écriture | règles : 1 bascule sur 1 314 (P3 latin 1/86) ; robuste 12 couples sur 15, indéterminé 3 (P6 arabe n = 39, P1 latin n = 60, P3 latin) ; alphabet seul fragile à P8 arabe (35/100) ; fastText fragile sur 5 perturbations latines ; idempotence et cohérence 0 échec | mesure seulement, aucune règle modifiée ; attendu « P2 fragile » non confirmé ; dev déjà vu (optimiste) |
+| EXP-A2-017 | 2026-11-22 | A2 | Gold : baseline externe fastText lid.176 contre les règles (dev) | lid.176.bin (SHA-256 `7e69ec54…`), top-1 ; ar, arz → ar ; fr → fr ; autre → erreur ; bootstrap apparié 1 000 tirages, graine 20261122 | macro-F1 de la langue | arabe : règles 0.628 vs fastText 0.185 (+0.443 [+0.364 ; +0.522]) ; latin : 0.831 vs 0.250 (+0.581 [+0.473 ; +0.703]) ; rappel tn de fastText 0 ; `t` étiquetés arz : 2/77 et 0/70 | fastText ne voit pas le tunisien ; règles conservées ; baseline rapportée aussi dans EXP-A2-016 |
+| EXP-A2-018 | 2026-11-22 | A2 | Gold : audit des fuites entre jeux par empreintes | 5 jeux vérifiés par SHA-256 (test 300, entraînement 800, dev arabe 100, dev latin 100, eval_30 34) ; empreinte brute et normalisée ; 10 paires | doublons internes ; textes partagés par paire | 0 doublon interne ; 0 recouvrement dans les 10 paires (brut et normalisé) ; 0 texte du test à retirer | précondition 2 de la mesure unique remplie ; test gelé conservé tel quel ; quasi-doublons non cherchés |
+| EXP-A2-019 | 2026-11-22 | A2 | Gold : accord entre annotateurs sur le test gelé | règle §8 du protocole Gold fixée avant (`f0bb4d0`) et avenant 2 ; annotation sans assistance ; contrôle `gold_agreement reference` | kappa de Cohen (test 300, textes communs 160) | accord humain non mesuré : seconde annotation non reçue ; test annoté par l'annotateur 1 seul (255 `t`, 45 `a`, SHA-256 `b30e7cd3…`) ; constance intra-annotateur 10/10 (pas un kappa) | référence `annotateur1_seul` ; EXP-A2-020 indicatif ; suite : seconde annotation, kappa, adjudication |
+| EXP-A2-020 | 2026-11-22 | A2 | Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé | configuration figée d'EXP-A2-015 (lr 2e-5, 4 époques, seuil 0.30), 800 textes, graines 1 à 3 ; inférence locale ; empreintes figées avant la mesure (`f4dd17e`) ; IC bootstrap 1 000 tirages par graine | rappel et précision `tn` (test, 255 `t` + 45 `a`) ; fausses alertes sur une presse neuve ; macro-F1 eval_30 | rappel 0.898 ± 0.021 vs 0.392 (lexique seul) ; précision 0.952 ± 0.011 vs 0.980 ; presse 8.4 % (règles 0 %) ; eval_30 0.913 vs 0.943 ; critères 1 et 2 atteints, 3 et 4 non atteints | indicatif (un seul annotateur) ; cascade NON intégrée à `normalize.py` ; suite : négatifs de presse à l'entraînement, seuil sur un dev de presse distinct |
 
 ## Entrées
 
@@ -176,6 +183,298 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   fine-tuné) dans le pipeline NewsCheck TN.
 - **Décision / suite** : exigence FEVER du palier Silver couverte et reproductible ; exécution optionnelle
   avec `--with-encoder` sur GPU pour chiffrer `mDeBERTa-v3-xnli` sur le même échantillon.
+
+### EXP-A2-020 — Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : question de recherche du protocole pré-inscrit du modèle tunisien
+  (`docs/lot-a2_modele_tn_protocole.md`) : la cascade relève-t-elle le rappel du tunisien en
+  lettres arabes sans perdre en précision ? Quatre critères fixés avant (§4), tous nécessaires :
+  rappel `tn` ≥ 0.70 ; précision `tn` ≥ 0.90 ; ≤ 1 % de fausses alertes sur une presse neuve ;
+  aucune baisse du macro-F1 sur eval_30. **Mesure unique** (protocole Gold §9, `f0bb4d0`).
+- **Données** (toutes les empreintes figées avant la mesure, commit `f4dd17e`, 2026-11-22 14:26 ;
+  détail : `docs/lot-a2_gold_empreintes_avant_mesure.md`) :
+  - test gelé : 300 textes TSAC en lettres arabes (liste ordonnée `a579a57d…`), référence de
+    l'annotateur 1 seul (EXP-A2-019) : 255 `t`, 45 `a`, SHA-256 `b30e7cd3…` ; aucun `f` ni `x` ;
+  - presse neuve : Leipzig `ara_news_2020_10K` (année la plus récente ≠ 2022, règle du §9 ;
+    archive `62e1c0a4…`, 10 000 phrases), 300 phrases tirées avec la graine 42 (`d78ff4f3…`) ;
+  - eval_30 : 34 phrases (`1d0bcfaa…`), non-régression ;
+  - entraînement : 800 textes (`final_train.tsv`, `39a3643b…`, même empreinte que le fichier
+    d'EXP-A2-015) ; manifeste de la mesure `cdfac340…`.
+- **Méthode / configuration** :
+  - cascade figée (EXP-A2-015) : règles = `tn` → `tn` ; sinon, texte consulté (règles = `ar`,
+    écriture arabe ou mixte) → `tn` si la probabilité de MARBERTv2 atteint 0.30, sinon `ar` ;
+    sinon, sortie des règles ; textes consultés : test 198/300, eval_30 11/34, presse 300/300 ;
+  - entraînement final unique sur les 800 textes, graines 1, 2, 3 (avenant 2, `f3bfe6a`) :
+    `UBC-NLP/MARBERTv2`, lr 2e-5, 4 époques, lots de 16, longueur 128, échauffement 10 %, AdamW
+    (décroissance 0.01) ; Kaggle, session interactive du 2026-11-22 vers 13 h, 3.3 min, torch
+    2.11.0+cu130, transformers 5.20.2 ; seul `final_train.tsv` a été envoyé ;
+  - prédiction en local sur CPU (torch 2.11.0+cpu, transformers 5.20.2), après vérification de
+    l'empreinte de chaque fichier de modèle ; les textes du test, d'eval_30 et de la presse n'ont
+    jamais quitté le poste ;
+  - critères jugés sur la moyenne des 3 graines ; IC bootstrap percentile (1 000 tirages, graine
+    20261122) par graine ; Wilson pour la presse ; baseline « lexique seul » =
+    `normalize(texte).lang` (même calcul que la partie règles de la cascade, `d393517`) ; critère
+    4 : moyenne de la cascade ≥ macro-F1 des règles mesuré dans la même exécution (0.94 rapporté).
+- **Code** : `normalization/gold_kaggle_inputs.py`, `notebooks/lot_a2/marbert_final.ipynb`,
+  `normalization/gold_predict_local.py` (`744a287`), `normalization/gold_final.py` (`595217d`,
+  `744a287`, `d393517`) ; mesure exécutée une fois au commit `f4dd17e`, dossier `normalization/`
+  sans modification non commitée (champ `code` du JSON de résultat ; le contrôle ne porte que sur
+  ce dossier) :
+  `python -X utf8 -m normalization.gold_final --manifeste <manifeste> --out-dir <hors dépôt>` ;
+  résultat `lot-a2_gold_final_passage1_20261122.json`, SHA-256
+  `0b7c07f9a42e53ff46a465f85b8bffdd220ebbbf67d38e2bd9bf370dac6430d3` (passage 1, verrou posé).
+- **Résultats** (test, 300 textes `t` / `a`) :
+
+  | Système | Rappel `tn` [IC 95 %] | Précision `tn` [IC 95 %] |
+  |---|---|---|
+  | lexique seul (baseline) | 0.392 [0.337 ; 0.451] (100/255) | 0.980 [0.947 ; 1.000] (100/102) |
+  | cascade, graine 1 | 0.890 [0.852 ; 0.927] (227/255) | 0.962 [0.935 ; 0.983] (227/236) |
+  | cascade, graine 2 | 0.882 [0.842 ; 0.920] (225/255) | 0.953 [0.925 ; 0.978] (225/236) |
+  | cascade, graine 3 | 0.922 [0.887 ; 0.951] (235/255) | 0.940 [0.910 ; 0.968] (235/250) |
+  | cascade, moyenne ± écart-type | **0.898 ± 0.021** | **0.952 ± 0.011** |
+
+  | Critère (protocole §4) | Valeur | Verdict |
+  |---|---|---|
+  | 1. rappel `tn` ≥ 0.70 | 0.898 | atteint |
+  | 2. précision `tn` ≥ 0.90 | 0.952 | atteint |
+  | 3. fausses alertes sur la presse ≤ 1 % | 0.084 ± 0.005 (25, 27, 24 sur 300 ; Wilson [0.057 ; 0.120], [0.063 ; 0.128], [0.054 ; 0.116]) ; règles seules 0/300 [0 ; 0.013] | non atteint |
+  | 4. macro-F1 eval_30 ≥ règles (0.9426) | 0.913 ± 0.031 (graines : 0.9428, 0.9138, 0.8809) | non atteint |
+
+  Conclusion du script : « indicatif : référence d'un seul annotateur, accord humain non mesuré ;
+  pas de conclusion au sens du protocole ».
+- **Analyse** :
+  - sur le test, la cascade fait ce pour quoi elle a été conçue : le rappel du tunisien en lettres
+    arabes passe de 0.39 à 0.90, la précision restant au-dessus de 0.94 ; pour le rappel, les IC
+    par graine (bornes basses ≥ 0.84) sont loin de celui de la baseline (borne haute 0.45) ;
+  - mais elle classe en tunisien 8.4 % de phrases de presse en arabe standard, contre 0 pour les
+    règles, et elle baisse le macro-F1 d'eval_30 en moyenne (seule la graine 1 est au-dessus des
+    règles, de très peu : 0.9428 contre 0.9426 ; 34 phrases, l'écart entre graines est large) ;
+    deux des quatre conditions nécessaires manquent ;
+  - comparaison avec EXP-A2-015 (validation croisée sur l'entraînement) : rappel 0.966 ± 0.005 en
+    validation croisée contre 0.898 sur le test, précision 0.901 contre 0.952 ; la validation
+    croisée était optimiste en rappel (grille et seuil choisis sur les mêmes prédictions hors pli) ;
+    baseline 0.480 en validation croisée contre 0.392 sur le test ;
+  - **hypothèse NON vérifiée** : le modèle n'a vu que des commentaires (TSAC), jamais de presse ;
+    il a pu apprendre le registre « commentaire » plutôt que le dialecte, ce qui expliquerait les
+    fausses alertes sur l'arabe standard journalistique ; rien dans cette mesure ne le teste ;
+  - limites : référence d'un seul annotateur (EXP-A2-019), qui a aussi annoté l'entraînement et
+    écrit le lexique ; test tiré de TSAC, comme les marques du lexique ; presse d'une seule année et
+    d'une seule source ; écarts déclarés avant la mesure (§7 de
+    `docs/lot-a2_gold_empreintes_avant_mesure.md`) : a) une seule exécution, en session interactive
+    Kaggle ; b) T4 x2 proposé, un seul GPU utilisé (EXP-A2-015 : un T4) ; c) inférence locale sur
+    CPU ; d) antériorité des graines et de la règle « annotateur 1 seul » (`f0bb4d0`, 10:36,
+    avant l'annotation du test) ; e) effectifs `tn` prédits visibles avant la mesure (sur la
+    presse, ils fixaient déjà le critère 3).
+- **Décision / suite** : résultat **indicatif** ; **cascade NON intégrée à `normalize.py`**
+  (protocole du modèle tunisien §4 : les quatre conditions sont nécessaires ; de plus, `normalize()`
+  reste en bibliothèque standard) ; le pipeline garde les règles. Suite, dans une nouvelle
+  expérience avec son propre protocole : ajouter des négatifs de presse à l'entraînement et régler
+  le seuil sur un dev de presse distinct (jamais sur cette presse ni sur le test) ; seconde
+  annotation, kappa et adjudication ; toute nouvelle mesure sur ce test sera déclarée comme
+  2e passage.
+
+### EXP-A2-019 — Gold : accord entre annotateurs sur le test gelé (non mesuré)
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : mesurer l'accord entre deux annotateurs indépendants sur le test gelé
+  (300) et sur les 160 textes communs de l'entraînement (§8 du protocole Gold). Règle fixée avant
+  (`f0bb4d0`, 2026-11-22 10:36, puis avenant 2 `f3bfe6a`) : si la seconde annotation n'est pas
+  complète au moment de la mesure, la référence est l'annotateur 1 seul, la mention est « accord
+  humain non mesuré » et le résultat d'EXP-A2-020 est indicatif.
+- **Données** :
+  - test gelé : 300 textes (liste ordonnée `a579a57d…`), annotés par l'annotateur 1 seul, sans
+    assistance : aucune proposition de LLM (colonne `llm_label` vide 300/300) ; 255 `t`, 45 `a`,
+    0 `f`, 0 `x` ; référence gelée en lecture seule à 11 h 23, SHA-256
+    `b30e7cd3324ded9b8114ed233b1dfd465c19736e23cb510a88fc97668cc62149` ;
+  - 160 textes communs : seconde annotation demandée à l'équipe le 2026-11-22, non reçue.
+- **Méthode / configuration** : `normalization/gold_agreement.py` (`595217d`) prêt (kappa de Cohen
+  avec IC bootstrap, matrice, lignes en désaccord) mais sans objet faute de seconde annotation ;
+  seule la commande `reference` a été lancée (300 lignes, même liste ordonnée, aucune « ? ») ;
+  contrôle de constance : les 10 premières lignes du test ont été annotées deux fois par
+  l'annotateur 1 (Bloc-notes, puis outil d'annotation).
+- **Code** : `python -X utf8 -m normalization.gold_agreement reference --fichier <référence>`.
+- **Résultats** :
+  - accord humain **non mesuré** : aucun kappa n'est rapporté, ni pour le test ni pour les 160
+    textes communs ;
+  - constance intra-annotateur : 10/10 étiquettes identiques (Wilson [0.72 ; 1.00]) ; ce n'est pas
+    un accord entre annotateurs ;
+  - référence contrôlée : 300 lignes, 255 `t`, 45 `a`, SHA-256 `b30e7cd3…`.
+- **Analyse** : la référence repose sur une seule personne, qui a aussi annoté l'entraînement et
+  écrit le lexique ; sur des textes du même type, l'accord entre annotateurs en lettres arabes était
+  de 0.65 (kappa, EXP-A2-007) : une seconde annotation pourrait changer une part non négligeable des
+  étiquettes. La constance sur 10 textes ne mesure que la stabilité d'une même personne.
+- **Décision / suite** : règle du §8 et avenant 2 appliqués : référence `annotateur1_seul`,
+  EXP-A2-020 indicatif. Suite : seconde annotation des 160 textes communs et des 300 textes du
+  test, sans voir les étiquettes de l'annotateur 1 ; kappa, adjudication ; une nouvelle mesure
+  sur la référence adjugée serait un 2e passage déclaré.
+
+### EXP-A2-018 — Gold : audit des fuites entre jeux, par empreintes
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : vérifier qu'aucun texte du test gelé ne figure déjà dans l'entraînement
+  du modèle tunisien ou dans le dev (§7 du protocole Gold `docs/lot-a2_protocole_gold.md`, commité
+  avant toute mesure : `f0bb4d0`, 2026-11-22 10:36). Règle fixée avant : tout recouvrement du test
+  avec l'entraînement ou le dev impose un retrait avant la mesure unique, par avenant daté.
+- **Données** : cinq jeux, empreintes vérifiées par le script avant lecture : test gelé (300,
+  liste ordonnée `a579a57d…`), entraînement (800, liste ordonnée `5b4f40b9…`), dev lettres arabes
+  (fichier `a59f3d27…`, 100 lignes), dev lettres latines (fichier `1703f003…`, 100 lignes : toutes
+  les lignes, y compris les textes non décidés), eval_30 (fichier `1d0bcfaa…`, 34). Seuls les
+  textes sont lus, jamais les étiquettes.
+- **Méthode / configuration** : deux empreintes SHA-256 par texte (texte brut sans espaces de bord ;
+  `" ".join(normalize(texte).text.split())`) ; doublons internes de chaque jeu ; textes partagés pour
+  chacune des 10 paires de jeux ; effectifs seulement.
+- **Code** : `normalization/gold_leakage.py` (commit `5d4978e`) ; exécution au commit `595217d`,
+  dossier `normalization/` sans modification non commitée (le contrôle ne porte que sur ce
+  dossier) ; `python -X utf8 -m normalization.gold_leakage --out-dir <hors dépôt>` ; résultats
+  `lot-a2_gold_fuites_20261122.json` (effectifs seulement) et fichier local des numéros de ligne,
+  hors dépôt.
+- **Résultats** :
+  - doublons internes : 0 dans chacun des cinq jeux, en empreinte brute comme normalisée ;
+  - textes partagés : 0 dans chacune des 10 paires (brut et normalisé), dont test / entraînement,
+    test / dev arabe, test / dev latin et test / eval_30 ;
+  - décision de la règle : 0 texte du test à retirer ; 0 erreur de traitement.
+- **Analyse** : la disjonction attendue par construction (le tirage du 2026-11-07 excluait tous les
+  textes déjà annotés, `normalization.model_tn_data`) est confirmée, y compris après normalisation.
+  Limites : seuls les doublons exacts sont repérés, pas les quasi-doublons (texte reformulé, ajout
+  d'un mot) ; l'audit ne dit rien du recouvrement avec les corpus qui ont servi à écrire le lexique
+  (TSAC, limite déjà écrite dans le protocole du modèle tunisien, §2).
+- **Décision / suite** : précondition 2 de la mesure unique (§9) remplie ; test gelé conservé tel
+  quel (300 textes) ; aucun avenant de retrait.
+
+### EXP-A2-017 — Gold : baseline externe fastText lid.176 contre les règles du Lot A2 (dev)
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : donner une baseline externe forte (§6 du protocole Gold, `f0bb4d0`) :
+  que fait un identifiant de langue générique face aux règles du Lot A2 ? Attendu écrit avant : lid.176
+  n'a pas d'étiquette tunisienne, son rappel `tn` est nul par construction.
+- **Données** : dev d'EXP-A2-009 (jeux de mise au point, déjà vus), empreintes vérifiées : lettres
+  arabes 100 (77 `t`, 23 `a`), `a59f3d27…` ; lettres latines 86 décidés (70 `t`, 16 `f`), `1703f003…`.
+- **Méthode / configuration** :
+  - modèle `lid.176.bin` (fastText, 176 langues, CC BY-SA 3.0), téléchargé le 2026-11-22 depuis
+    `https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin` dans
+    `models/checkpoints/` (non versionné), 131 266 198 octets, SHA-256
+    `7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e`, vérifié avant chargement ;
+  - paquet `fasttext-wheel` 0.9.2 (déjà déclaré dans `requirements.txt`), importé seulement par le
+    module de baseline, jamais par `normalize()` ;
+  - incompatibilité contournée : avec numpy 2.2.6, `model.predict` de fasttext 0.9.2 lève
+    `ValueError` (`copy=False`) ; on appelle la fonction C++ `model.f.predict(texte, 1, 0.0,
+    "replace")`, les sauts de ligne étant remplacés par des espaces ;
+  - étiquette la plus probable (top-1, sans seuil) ; correspondance fixée avant : `ar`, `arz` → `ar` ;
+    `fr` → `fr` ; toute autre → `autre` (erreur) ; chiffre informatif séparé : part des `t` étiquetés
+    `arz` ;
+  - écart apparié règles − fastText, bootstrap percentile 1 000 tirages, graine 20261122.
+- **Code** : `normalization/baseline_fasttext.py` (commit `9719e2a`) ; exécution au commit `595217d`,
+  dossier `normalization/` sans modification non commitée (le contrôle ne porte que sur ce
+  dossier) ; `python -X utf8 -m normalization.baseline_fasttext --out-dir <hors dépôt>` ;
+  résultats `lot-a2_gold_fasttext_dev_20261122.json` (hors dépôt, chiffres seulement).
+- **Résultats** :
+
+  | Jeu | n | fastText exactitude / macro-F1 | Règles exactitude / macro-F1 | Règles − fastText, macro-F1 [IC 95 %] | Règles − fastText, exactitude [IC 95 %] |
+  |---|---|---|---|---|---|
+  | lettres arabes | 100 | 0.220 / 0.185 | 0.640 / 0.628 | +0.443 [+0.364 ; +0.522] | +0.420 [+0.330 ; +0.520] |
+  | lettres latines | 86 | 0.081 / 0.250 | 0.895 / 0.831 | +0.581 [+0.473 ; +0.703] | +0.814 [+0.721 ; +0.895] |
+
+  - par classe, fastText : `tn` rappel 0 sur les deux jeux ; `ar` rappel 0.957 (22/23), précision
+    0.229 ; `fr` rappel 0.438 (7/16), précision 0.583 ;
+  - étiquettes brutes de lid.176 : lettres arabes `ar` 94, `fa` 3, `arz` 2, `ps` 1 ; lettres latines
+    18 étiquettes différentes, dont `en` 38, `fr` 12, `id` 5, `pl` 4 ;
+  - `t` étiquetés `arz` (informatif, hors score) : 2/77 en lettres arabes (Wilson [0.007 ; 0.090]),
+    0/70 en lettres latines ;
+  - 0 erreur de traitement.
+- **Analyse** : lid.176 ne voit pas le tunisien, comme attendu. En lettres arabes, il le confond
+  surtout avec l'arabe standard (`ar`), très rarement avec l'égyptien (`arz`, 2/77) : il se comporte
+  presque comme la baseline « tout arabe standard ». En lettres latines, l'arabizi est dispersé sur
+  de nombreuses langues, l'anglais en tête, et même le français n'est reconnu que pour 7 textes sur
+  16 (textes courts et informels). L'écart en faveur des règles est net et son IC exclut 0 sur les
+  deux jeux. Limites : le dev a servi à écrire les règles, la comparaison leur est donc favorable
+  (lid.176 n'a rien appris sur ces textes) ; la correspondance `arz` → `ar` est un choix fixé avant ;
+  top-1 sans seuil de confiance.
+- **Décision / suite** : baseline externe du Gold ; fastText ne remplace pas les règles ; il est
+  aussi rapporté comme système de comparaison dans EXP-A2-016.
+
+### EXP-A2-016 — Gold : robustesse INV de l'identification de langue (dev, 10 perturbations)
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : la langue prédite reste-t-elle la même quand on modifie la surface d'un
+  texte sans en changer le sens (critère Gold « INV ») ? **Mesure seulement** : aucune règle n'est
+  modifiée. Protocole pré-inscrit `docs/lot-a2_protocole_gold.md` §5, commit `f0bb4d0`
+  (2026-11-22 10:36), avant toute mesure. Attendu écrit avant : P2 (tout en majuscules) risque
+  d'être fragile (test `xfail` « mot seul tout en majuscules »).
+- **Données** : dev d'EXP-A2-009 (jeux de mise au point, déjà vus), empreintes vérifiées par le
+  script : lettres arabes 100 (77 `t`, 23 `a`), `a59f3d27…` ; lettres latines 86 décidés (70 `t`,
+  16 `f`), `1703f003…`. Ni le test gelé ni eval_30.
+- **Méthode / configuration** :
+  - perturbations du §5, une à la fois ; un texte n'est compté que si la perturbation le modifie ;
+    tirage `random.Random("20261122-<code>-<ligne>")` ;
+  - détails fixés dans le code avant la mesure (commit `0d3a6ed`, 2026-11-22 11:05) : P1 minuscules
+    et P2 majuscules (lettres latines) ; P3 une lettre d'un mot répétée 3 fois ; P4 un tatweel après
+    une lettre arabe qui s'attache à la suivante ; P5 une haraka (fatha, damma, kasra, soukoun) après
+    chaque lettre arabe avec la probabilité 0.3, au moins une ; P6 « لا » remplacé par la ligature
+    U+FEFB ; P7 un émoji parmi 😂 ❤ 👍 🔥 en fin de texte ; P8 l'URL `https://example.com/article`
+    en fin de texte ; P9 « !!! » en fin de texte ; P10 chaque espace remplacée au hasard par deux
+    espaces ou une espace insécable ;
+  - systèmes : règles du Lot A2 (`detect_language`, comportement de `c95b9b4`), baseline « alphabet
+    seul » (EXP-A2-011), fastText lid.176 (EXP-A2-017) ;
+  - taux de bascule avec intervalle de Wilson à 95 % ; règle fixée avant : indéterminé si n < 30,
+    robuste si la borne haute ≤ 0.05, fragile si la borne basse > 0.02, sinon indéterminé ; avec
+    aucune bascule, « robuste » n'est atteignable qu'à partir d'environ 73 textes ;
+  - exactitude et macro-F1 avant / après, écart apparié, bootstrap percentile 1 000 tirages,
+    graine 20261122 ; invariants sans étiquette : idempotence de `normalize()` et cohérence
+    `detect_language(x) == normalize(x).lang`.
+- **Code** : `normalization/gold_robustness.py` et `gold_common.py` (commits `0d3a6ed`, `9719e2a`) ;
+  exécution au commit `595217d`, dossier `normalization/` sans modification non commitée (le
+  contrôle ne porte que sur ce dossier) ;
+  `python -X utf8 -m normalization.gold_robustness --out-dir <hors dépôt> --systemes regles,alphabet,fasttext` ;
+  résultats `lot-a2_gold_inv_dev_20261122.json` (hors dépôt, chiffres seulement).
+- **Résultats** (bascules / n ; [Wilson 95 %] ; décision) :
+
+  | Jeu | Perturbation | n | Règles | Alphabet seul | fastText |
+  |---|---|---|---|---|---|
+  | arabe | P3 élongation | 100 | 0 [0 ; 0.037] robuste | 0 robuste | 3 [0.010 ; 0.085] indéterminé |
+  | arabe | P4 tatweel | 100 | 0 robuste | 0 robuste | 1 [0.002 ; 0.055] indéterminé |
+  | arabe | P5 diacritiques | 100 | 0 robuste | 0 robuste | 2 [0.006 ; 0.070] indéterminé |
+  | arabe | P6 ligature | 39 | 0 [0 ; 0.090] indéterminé | 0 indéterminé | 2 [0.014 ; 0.169] indéterminé |
+  | arabe | P7 émoji | 100 | 0 robuste | 0 robuste | 1 [0.002 ; 0.055] indéterminé |
+  | arabe | P8 URL | 100 | 0 robuste | **35 [0.264 ; 0.448] fragile** | 3 [0.010 ; 0.085] indéterminé |
+  | arabe | P9 ponctuation | 100 | 0 robuste | 0 robuste | 2 [0.006 ; 0.070] indéterminé |
+  | arabe | P10 espaces | 100 | 0 robuste | 0 robuste | 3 [0.010 ; 0.085] indéterminé |
+  | latin | P1 minuscules | 60 | 0 [0 ; 0.060] indéterminé | 0 indéterminé | 3 [0.017 ; 0.137] indéterminé |
+  | latin | P2 majuscules | 85 | 0 [0 ; 0.043] robuste | 0 robuste | **12 [0.083 ; 0.231] fragile** |
+  | latin | P3 élongation | 86 | 1 [0.002 ; 0.063] indéterminé | 0 robuste | **6 [0.032 ; 0.144] fragile** |
+  | latin | P7 émoji | 86 | 0 [0 ; 0.043] robuste | 0 robuste | 2 [0.006 ; 0.081] indéterminé |
+  | latin | P8 URL | 86 | 0 robuste | 0 robuste | **8 [0.048 ; 0.173] fragile** |
+  | latin | P9 ponctuation | 86 | 0 robuste | 0 robuste | **5 [0.025 ; 0.129] fragile** |
+  | latin | P10 espaces | 86 | 0 robuste | 0 robuste | **10 [0.064 ; 0.201] fragile** |
+
+  - règles : 1 bascule sur 1 314 textes perturbés (P3 latin, 1/86) ; robuste sur 12 couples sur 15 ;
+    indéterminé sur 3 : P6 arabe et P1 latin (effectifs 39 et 60, sous les 73 textes nécessaires
+    sans bascule) et P3 latin (1 bascule, borne haute 0.063) ;
+  - macro-F1 des règles inchangé partout, sauf P3 latin : 0.831 → 0.817 (écart −0.015
+    [−0.051 ; 0.000]) ; dev arabe 0.628, dev latin 0.831 avant perturbation (EXP-A2-011 : 0.63 / 0.83) ;
+  - alphabet seul : fragile à P8 sur le dev arabe (35/100 ; macro-F1 0.187 → 0.159, écart −0.028
+    [−0.079 ; +0.019]) ;
+  - fastText : fragile sur 5 perturbations latines (P2, P3, P8, P9, P10), indéterminé ailleurs ;
+    seul écart de macro-F1 dont l'IC exclut 0 : P2 latin, 0.250 → 0.105 (−0.145 [−0.271 ; −0.018]) ;
+  - invariants : idempotence 0/100 et 0/86 échecs ; cohérence 0/100 et 0/86 (Wilson haut 0.037 et
+    0.043) ; 0 erreur de traitement.
+- **Analyse** :
+  - les règles du Lot A2 sont stables sous ces perturbations : la normalisation (diacritiques,
+    tatweel, formes de présentation, élongation, espaces) et la protection des URL et émojis font
+    leur travail ; la seule bascule (une élongation en lettres latines) n'est pas analysée ici, la
+    ligne n'étant pas affichée ;
+  - **attendu « P2 fragile » : NON confirmé sur ce dev** (0/85) ; la limite connue porte sur un mot
+    seul en majuscules, pas sur des phrases ;
+  - la baseline « alphabet seul » bascule dès que les 22 lettres latines de l'URL dépassent le
+    nombre de lettres arabes du texte (35 textes sur 100) : c'est le défaut que la protection des
+    URL évite aux règles ;
+  - fastText est instable sur l'arabizi (casse, ponctuation, espaces, URL) : ses prédictions,
+    dispersées sur de nombreuses langues (EXP-A2-017), changent au moindre détail de surface ;
+  - limites : le dev a servi à la mise au point des règles (chiffres optimistes, ce n'est pas une
+    généralisation) ; perturbations synthétiques, une à la fois ; mesure des règles seulement, pas
+    de la cascade MARBERTv2 ; P1 et P6 ne peuvent pas être déclarés robustes avec ces effectifs.
+- **Décision / suite** : résultat INV du Gold retenu tel quel ; aucune correction (mesure seulement).
+  Suite possible, hors Gold : mesurer la cascade sous les mêmes perturbations.
 
 ### EXP-B-015 — Calibration de l'incertitude du système gelé
 - **Date** : 2026-11-22
@@ -721,6 +1020,7 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 - **Décision** : Tiny Aya écarté. Le comportement d'abstention dépend fortement du modèle (Aya 8B ne
   s'abstient jamais, Tiny Aya presque toujours) : l'abstention doit être contrôlée par le système.
   Note : Aya Expanse 8B n'est plus disponible dans l'API Cohere (retiré le 4 avril 2026).
+
 ### EXP-B-014 — Robustesse (INV) du système gelé : perturbations à sens conservé
 - **Date** : 2026-11-20
 - **Auteur / Lot** : Membre 3 / Lot B
@@ -1107,6 +1407,142 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   - « Politique & institutions » regroupe exactement les 8 paires de nawaat.org (2 articles) : ce groupe est le même que celui du site, déjà jugé non interprétable.
 - **Analyse (sujet)** : aucun écart de sujet n'est établi. Les deux seules catégories interprétables sont chacune portées par un gros article (tunifact-938 : 14 paires sur 17 ; tunifact-933 : 11 sur 16), les deux articles où le principal ne fait aucune erreur : leur avantage apparent sur le reste reflète surtout ces deux articles, et l'effet de sujet ne peut pas être séparé de l'effet d'article (limite notée avant calcul). Les catégories viennent des titres seulement, sans second annotateur. Avec 56 paires, 10 articles et 6 catégories, le test ne permet pas de mesurer un biais par sujet.
 - **Décision / suite (sujet)** : rien n'est changé dans le modèle ; à reprendre dans la section Limitations (test trop petit et trop concentré pour les biais de source et de sujet) ; un test futur plus grand, échantillonné par article et par catégorie, serait nécessaire.
+
+### EXP-A2-015 — Modèle appris : MARBERTv2 en cascade, validation croisée sur l'entraînement
+- **Date** : 2026-11-15
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : protocole pré-inscrit (`docs/lot-a2_modele_tn_protocole.md`). Un modèle
+  arabe pré-entraîné, placé derrière le lexique (marque trouvée → tn ; sinon, décision du modèle),
+  relève-t-il le rappel du tunisien en lettres arabes sans descendre sous 0.90 de précision ? Étape
+  de réglage seulement : le test gelé n'est pas utilisé.
+- **Données** : entraînement tiré le 2026-11-07 (graine 20261107, SHA-256 `5b4f40b9…`), 800
+  commentaires TSAC annotés par l'annotateur 1 : 629 `t`, 171 `a`, aucun `f` ni `x` ; 160 textes en
+  mode aveugle (textes du kappa), 640 prévus en mode assisté dont 620 sans proposition du LLM
+  (note d'exécution du protocole). Marque du lexique trouvée dans 312 textes. Jeu de données privé
+  sur Kaggle ; aucun texte versionné.
+- **Méthode / configuration** : `UBC-NLP/MARBERTv2`, classification binaire tn / ar ; longueur 128,
+  lot 16, AdamW (décroissance 0.01), échauffement linéaire 10 % ; validation croisée stratifiée à
+  5 plis répétée avec 5 graines (1 à 5) ; grille fixée avant : taux d'apprentissage 2e-5 / 5e-5 ×
+  1 à 4 époques ; pour chaque configuration, seuil commun aux graines = meilleur rappel tn avec une
+  précision tn ≥ 0.90 sur les prédictions hors pli ; configuration retenue = meilleur rappel moyen
+  parmi celles de précision moyenne ≥ 0.90 (égalité : lr puis époques les plus petits).
+- **Code** : `notebooks/lot_a2/marbert_cv.ipynb` (sorties de scores seulement) ; préparation locale
+  du fichier (`label`, `lex`, `text`) depuis `train_800_annotateur1.tsv`, versionnée depuis le
+  2026-11-22 dans `normalization/model_tn_kaggle_prep.py` (commit `994eca3`) :
+  `python -X utf8 -m normalization.model_tn_kaggle_prep --sortie <fichier>` ; relancé le
+  2026-11-22, il redonne 800 lignes et le SHA-256
+  `39a3643bd82b63aa5bb740e068d702ade178891853912a53f8b4116fd6fab2bc`, identique au fichier envoyé
+  sur Kaggle pour cette expérience (comparaison des empreintes faite le 2026-11-22).
+- **Résultats** (hors pli, moyenne ± écart-type sur 5 graines ; 23.7 min sur GPU T4) :
+
+  | Système | Rappel tn | Précision tn | Macro-F1 |
+  |---|---|---|---|
+  | lexique seul (baseline) | 0.480 | 0.968 | 0.565 |
+  | cascade, lr 2e-5, 4 époques, seuil 0.30 (retenue) | 0.966 ± 0.005 | 0.901 ± 0.003 | 0.817 ± 0.006 |
+
+  grille (rappel / précision / macro-F1) : lr 2e-5 : 1 ép. 0.838 / 0.913 / 0.743 ; 2 ép. 0.948 /
+  0.904 / 0.807 ; 3 ép. 0.963 / 0.905 / 0.823 ; 4 ép. 0.966 / 0.901 / 0.817 — lr 5e-5 : 1 ép. 0.918
+  / 0.908 / 0.790 ; 2 ép. 0.960 / 0.904 / 0.817 ; 3 ép. 0.958 / 0.903 / 0.815 ; 4 ép. 0.962 / 0.907
+  / 0.825.
+- **Analyse** :
+  - le rappel tn passe de 0.48 (lexique seul, cohérent avec 0.53 sur le dev) à 0.97, au prix d'une
+    précision qui descend de 0.97 à 0.90, plancher fixé à l'avance et atteint par construction du
+    seuil ;
+  - à partir de 2 époques, les configurations sont proches (rappel 0.95 à 0.97) : le choix entre
+    elles compte peu ; la variance entre graines est faible (écart-type ≤ 0.01 dès 3 époques) ;
+  - **limites** : résultats optimistes (grille et seuil choisis sur les mêmes prédictions hors pli) ;
+    un seul annotateur (kappa pas encore mesuré) ; classes déséquilibrées (79 % de tn) ; la presse
+    neuve et eval_30 ne sont pas encore mesurées. Une première exécution avait lu 625 lignes au lieu
+    de 800 (guillemets interprétés par pandas) : ses chiffres sont écartés, la lecture vérifie
+    désormais le nombre de lignes.
+- **Décision / suite** : configuration figée (lr 2e-5, 4 époques, seuil 0.30) ; seconde annotation
+  (300 + 160), kappa et adjudication ; puis entraînement final sur les 800 textes et mesure unique
+  sur le test gelé, la presse neuve et eval_30, selon les 4 critères du protocole.
+
+### EXP-A2-014 — Silver : significativité, stabilité sur 3 graines, baseline neuronale, courbe d'apprentissage
+- **Date** : 2026-11-15
+- **Auteur / Lot** : Membre 2 / Lot A2
+- **Objectif / hypothèse** : compléter les exigences Silver. (1) L'écart entre le pipeline et les
+  baselines triviales d'EXP-A2-011 est-il significatif ? (2) Le modèle arabizi livré (EXP-A2-006)
+  est-il stable d'une graine à l'autre ? (3) Une baseline neuronale sur les mêmes n-grammes fait-elle
+  mieux ? (4) Plus de données d'apprentissage aideraient-elles ? Aucune règle, aucun seuil du pipeline
+  n'est réglé ici : mesure seulement.
+- **Données** :
+  - bootstrap : eval_30 (34 phrases, test gelé, consulté pour mesurer seulement ; SHA-256
+    `1d0bcfaa4b2a01fbd428fb18240174e309ac9877dc474a4dc1399e15e9dd34ce`, identique à EXP-A2-011) ;
+    références
+    adjugées du dev (EXP-A2-009), 100 textes en lettres arabes et 86 en lettres latines ;
+  - graines et courbe : données d'EXP-A2-006 (Tunizi, TSAC, UD French-GSD), 73 601 textes arabizi
+    préparés ; pour chaque graine, 10 % mis de côté pour la mesure (7 360) et le reste pour
+    l'apprentissage (66 241), plus environ 35 200 morceaux de phrases françaises (`train`). Choix du
+    seuil : UD French-GSD `dev` (1 476 phrases et leurs 5 premiers mots, 2 941 textes). Mesure : UD
+    French-GSD `test` (416 phrases et leurs 5 premiers mots, 816 textes), jamais utilisé pour choisir.
+- **Méthode / configuration** :
+  - `python -X utf8 -m normalization.silver_stats bootstrap` : bootstrap apparié, 1 000 tirages
+    avec remise des mêmes exemples pour le système et la baseline, graine 20261115 fixée avant le
+    calcul ; IC à 95 % par percentiles ; p unilatéral = part des tirages où le système ne fait pas
+    mieux ;
+  - `python -X utf8 -m normalization.silver_stats seeds` : préparation et étapes de
+    `train_langid` réutilisées telles quelles (nettoyage, 20 000 poids, règle du seuil : le plus
+    petit sans fausse alerte sur le français de `dev`) ; graines 13 (celle du modèle livré), 42 et
+    2026, fixées avant le calcul ; la graine change les 10 % mis de côté et le découpage du français.
+    Baseline neuronale : `MLPClassifier` de scikit-learn, une couche de 64 neurones, mêmes n-grammes
+    binaires (`min_df` = 5), arrêt anticipé sur 10 % de l'apprentissage (20 passages au plus), seuil
+    sur la probabilité choisi par la même règle ;
+  - `python -X utf8 -m normalization.silver_stats curve --seeds 13 42 2026` : régression logistique
+    sur 10, 25, 50 et 100 % de l'apprentissage ; même mise de côté pour toutes les parts.
+  - Aucun fichier de `normalization/resources/` n'est écrit : le modèle en service est inchangé.
+- **Code** : commit `0c589d2`, `normalization/silver_stats.py` ; `tests/test_silver_stats.py`
+  (8 tests) ; sorties gardées hors dépôt (`data/interim/langid/exp014_*.txt`, figure
+  `exp014_courbe.png`).
+- **Résultats** :
+  - bootstrap apparié (écart de macro-F1, IC 95 %) :
+
+    | Jeu | Système | Contre l'alphabet seul | Contre la majorité |
+    |---|---|---|---|
+    | eval_30 (N = 34) | 0.94 | 0.50 ; +0.45 [+0.34 ; +0.55] | 0.19 ; +0.75 [+0.62 ; +0.84] |
+    | dev, lettres arabes (N = 100) | 0.63 | 0.19 ; +0.44 [+0.36 ; +0.52] | 0.44 ; +0.19 [+0.07 ; +0.30] |
+    | dev, lettres latines (N = 86) | 0.83 | 0.16 ; +0.67 [+0.56 ; +0.78] | 0.45 ; +0.38 [+0.26 ; +0.48] |
+
+    p < 0.001 dans les six cas (aucun tirage sur 1 000 sans gain) ;
+  - 3 graines, mesure sur l'arabizi mis de côté et le français de `test` :
+
+    | Modèle | Macro-F1 | Rappel arabizi | Fausses alertes (sur 816) |
+    |---|---|---|---|
+    | régression logistique (livrée) | 0.834 ± 0.001 | 0.911 ± 0.001 | 0 |
+    | perceptron multicouche | 0.800 ± 0.091 | 0.878 ± 0.078 | 0 |
+
+    par graine (13 / 42 / 2026) : régression logistique 0.835 / 0.833 / 0.834 (seuil 5.0 à chaque
+    fois) ; perceptron 0.828 / 0.698 / 0.874 (seuil 0.999 à chaque fois) ;
+  - courbe d'apprentissage (régression logistique, 3 graines) : 10 % 0.755 ± 0.015 ; 25 % 0.806 ±
+    0.028 ; 50 % 0.829 ± 0.025 ; 100 % 0.834 ± 0.001 ; 0 fausse alerte à chaque point ;
+  - `ruff check` sans remarque ; 8 tests réussis.
+- **Analyse** :
+  - le gain du pipeline sur les baselines triviales est significatif partout, y compris sur le dev
+    en lettres arabes contre la majorité, où l'écart est le plus faible (+0.19, IC entièrement
+    au-dessus de 0) ;
+  - le modèle livré est stable (écart-type 0.001) ; le perceptron ne fait pas mieux en moyenne et
+    dépend fortement de la graine (0.70 à 0.87) : rien ne justifie de remplacer un modèle linéaire
+    lisible poids par poids ;
+  - le macro-F1 est tiré vers le bas par la classe française : les 9 % d'arabizi manqués sont classés
+    français (F1 français ≈ 0.71), alors que la précision de l'arabizi reste de 1.00 (F1 ≈ 0.95) ;
+  - la courbe plafonne après 50 % (+0.005) : ajouter de l'arabizi apporterait peu ;
+  - limites : le seuil du perceptron est au plafond de la grille (0.999) pour les trois graines ; la
+    sortie ne dit pas si ce seuil tient le critère sur le `dev` ou s'il s'agit du repli (0 fausse
+    alerte sur `test` dans les deux cas). La baseline « majorité » vaut 0.44 ici sur le dev en
+    lettres arabes contre 0.43 dans EXP-A2-011 (arrondi), consigné tel quel. eval_30 reste petit
+    (34 phrases) : ses IC sont larges.
+  - Vérification du 2026-11-22 (commit `cad5a23`, `python -X utf8 -m normalization.silver_stats
+    repli`, mêmes données, découpages et graines, seuls les seuils recalculés) : pour les graines 13
+    et 2026, aucun seuil de la grille ne donne zéro fausse alerte sur le français de dev
+    (`max_false_alarm` = 0.0), pour la régression logistique comme pour le perceptron ; le seuil
+    rapporté (5.0 et 0.999) est alors le plus haut de la grille, gardé par repli. Pour la graine 42,
+    il est choisi par le critère. Les chiffres ci-dessus restent ceux mesurés avec ces seuils ; une
+    grille plus large serait une nouvelle expérience.
+- **Décision / suite** : régression logistique conservée ; écarts significatifs retenus pour le
+  rapport (section 2.b) et la revue Silver. Suite : étudier les textes arabizi courts ou proches du
+  français ; modèle appris pour le tunisien en lettres arabes selon le protocole pré-inscrit
+  (`docs/lot-a2_modele_tn_protocole.md`), après la double annotation.
 
 ### EXP-D-011 — Silver : verdict avec le NLI affiné du Lot C
 - **Date** : 2026-11-15 (exécution Colab, horloge UTC ; nuit du 15 au 16/11 à Tunis)
@@ -2087,7 +2523,7 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   devra être mesurée sur de nouvelles données (une presse de test neuve et un échantillon TSAC neuf
   annoté à deux, déjà prévu par EXP-A2-011). Suite : analyser la phrase en cause (mot responsable),
   puis préparer ce nouveau jeu de test.
-  Suite révisée (EXP-A2-014) : relecture humaine des 367 candidats selon des critères écrits
+  Suite révisée (expérience à venir, numérotée à son lancement) : relecture humaine des 367 candidats selon des critères écrits
   avant de commencer (garder les mots-outils et formes verbales dialectales ; rejeter noms
   propres, injures, mots d'arabe standard et fautes de frappe), sans regarder le dev ni les
   tests ; mesure sur un jeu neuf.
