@@ -872,3 +872,45 @@ def test_presse_refuse_out_dir_dans_depot():
 def test_fasttext_non_charge_par_defaut():
     assert set(inv.build_predictors("regles,alphabet", inv.parse_args(["--out-dir", "x"]))) == \
         {"regles", "alphabet"}
+
+
+def test_bias_calibration_helpers(tmp_path):
+    from normalization import gold_bias_calibration as gbc
+
+    assert gbc.length_bucket("un deux") == "1-3_mots"
+    assert gbc.length_bucket("un deux trois quatre cinq") == "4-7_mots"
+    assert gbc.length_bucket(" ".join(["mot"] * 10)) == "8-15_mots"
+    assert gbc.length_bucket(" ".join(["mot"] * 20)) == "16+_mots"
+
+    assert gbc.expected_calibration_error([1, 0], [1.0, 0.0]) == 0.0
+    assert gbc.brier_score([1, 0], [1.0, 0.0]) == 0.0
+    assert gbc.binary_auroc([1, 1, 0, 0], [0.9, 0.8, 0.2, 0.1]) == 1.0
+    assert gbc.binary_auroc([1, 1], [0.5, 0.6]) is None
+
+    conllu = tmp_path / "sample.conllu"
+    conllu.write_text("# text = Bonjour Tunis.\n1\tBonjour\n# text = Seconde phrase.\n",
+                      encoding="utf-8")
+    assert gbc.read_conllu_sentences(conllu) == ["Bonjour Tunis.", "Seconde phrase."]
+
+
+def test_bias_calibration_and_orthographic_inv_on_synthetic():
+    from normalization import gold_bias_calibration as gbc
+
+    latin = [
+        {"lang": "fr", "text": "Le ministre a publié les chiffres officiels aujourd'hui."},
+        {"lang": "fr", "text": "La météo annonce un temps calme sur tout le pays."},
+        {"lang": "tn", "text": "chnowa el jaw lyoum fi tounes barcha"},
+        {"lang": "tn", "text": "3lech ma jech lyoum el soum ghali"},
+    ]
+    lb = gbc.evaluate_length_bias(latin, min_support=2)
+    assert "tranches" in lb and "ecart_max_exactitude" in lb
+
+    cal = gbc.evaluate_arabizi_calibration_and_abstention(latin, margins=(0.0, 1.0))
+    assert cal["n_total"] == 4
+    assert len(cal["abstention_selective"]) == 2
+    assert 0.0 <= cal["calibration_sur_scores"]["ece"] <= 1.0
+
+    ortho = gbc.evaluate_arabizi_orthographic_inv(latin, draws=20, seed=42)
+    assert set(ortho) == {"P11", "P12", "P13"}
+    assert ortho["P11"]["bascule"]["n"] >= 1
+    assert ortho["P12"]["bascule"]["n"] >= 1
