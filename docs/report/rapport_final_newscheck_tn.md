@@ -101,7 +101,9 @@ Le Lot A2 fournit le point d'entrée unique `normalize(text) -> Document` (`norm
 | `EXP-A2-016` (Gold) | Robustesse INV (10 perturbations de surface, dev) | Règles : **`1` bascule sur `1 314` textes perturbés** (`12/15` couples robustes, `0` échec d'idempotence) vs fastText fragile sur 5 perturbations latines | Règles validées robustes en surface |
 | `EXP-A2-017` (Gold) | Baseline externe `fastText lid.176` | Macro-F1 fastText `0.185` (AR) / `0.250` (latin) vs règles **`0.628`** / **`0.831`** (`p < 0.001`) ; rappel `tn` fastText = `0` | Supériorité établie sur un identifiant générique |
 | `EXP-A2-018` (Gold) | Audit des fuites par empreintes SHA-256 (5 jeux, 10 paires) | `0` doublon interne, `0` chevauchement inter-jeux (brut et normalisé) | Intégrité des splits confirmée |
+| `EXP-A2-019` (Gold) | Accord humain indépendant (3 annotateurs sur 300 test + 2 sur 160 communs) | Oumaima–Hadil $\kappa = 0.784$ (`0.818` hors `x`), **Fleiss 3 annotateurs $\kappa = 0.538$** (`0.685` hors `x`, majorité ≥ 2/3 `97.0 %`) ; communs 160 $\kappa = 0.443$ | Guide validé entre annotatrices ; écart ann. 1 expliqué par l'absence de `x` |
 | `EXP-A2-015 / 020` (Gold) | Cascade lexique → `UBC-NLP/MARBERTv2` (3 graines, test gelé 300 textes + presse neuve 2020) | Rappel `tn` **`0.898 ± 0.021`** (lexique seul `0.392`), précision **`0.952 ± 0.011`**, mais `8.4 %` fausses alertes presse neuve (seuil `≤ 1 %`) et `eval_30` `0.913` vs `0.943` | **Non intégrée** à `normalize.py` (2 critères sur 4 manquants ; hypothèse de biais de registre commentaires vs presse) |
+| `EXP-A2-021` (Gold) | Biais (5 sources, longueur), calibration arabizi, abstention & INV digrammes | `0/680` PADT, `0/416` GSD ; biais longueur AR écart `0.408` vs latin `0.000` ; arabizi `ECE 0.056`, `AUROC 0.938` ; abstention $\delta = 3.0$ exactitude sélective `0.945` (rappel `tn` `1.000`) ; INV `P11` fragile (`9.8 %`) | Clôt les audits biais, calibration et abstention du Lot A2 |
 
 ---
 
