@@ -43,7 +43,17 @@ TEMPERATURE = 0.3
 TOP_P = 0.9
 MAX_NEW_TOKENS = 300
 PASSAGE_LEN = 700  # caractères gardés par passage dans le prompt
-LLM_UNCERTAINTY = 0.4  # le LLM ne donne pas de probabilité calibrée : valeur fixe, documentée
+LLM_UNCERTAINTY = 0.4  # valeur fixe historique (le LLM ne donne pas de probabilité calibrée)
+UNCERTAINTY_MODES = ("nli", "fixe")
+
+
+def uncertainty_mode() -> str:
+    """`LLM_UNCERTAINTY_MODE` : « nli » (défaut, EXP-D-021) ou « fixe » (0.4, avant EXP-D-021)."""
+    mode = (os.getenv("LLM_UNCERTAINTY_MODE") or "nli").strip().lower()
+    if mode not in UNCERTAINTY_MODES:
+        raise ValueError(f"LLM_UNCERTAINTY_MODE={mode!r} : choisir parmi {UNCERTAINTY_MODES}")
+    return mode
+
 
 SYSTEM_PROMPT = """Tu es un vérificateur de faits pour la Tunisie. On te donne une affirmation et \
 des passages numérotés (P1, P2…) tirés d'articles de vérification. Tu dois juger l'affirmation \
@@ -200,20 +210,43 @@ def llm_verdict(
     cited = [evidences[i - 1].doc_id for i in out["indices"]]
     label = Label(out["label"])
     abstained = label == Label.NOT_ENOUGH_INFO
+    if stances is not None and uncertainty_mode() == "nli":
+        from rag_llm.uncertainty import nli_uncertainty, stance_table
+
+        uncertainty = nli_uncertainty(label.value, cited, stance_table(stances))
+        source = "nli"
+    else:
+        uncertainty = 1.0 if abstained else LLM_UNCERTAINTY
+        source = "fixe"
     verdict = Verdict(
         claim=claim,
         label=label,
         explanation=out["explanation"] or (_abstention(claim).explanation if abstained else ""),
         citations=cited,
-        uncertainty=1.0 if abstained else LLM_UNCERTAINTY,
+        uncertainty=uncertainty,
         abstained=abstained,
     )
-    return LLMResult(verdict, True, None, raw)
+    return LLMResult(verdict, True, None, raw, info={"uncertainty_source": source})
 
 
 # ---------------------------------------------------------------------------
 # Moteurs
 # ---------------------------------------------------------------------------
+
+
+COMPUTE_DTYPES = ("float16", "bfloat16", "float32")
+
+
+def compute_dtype_name() -> str:
+    """Type de calcul du LLM local en 4 bits : `LLM_COMPUTE_DTYPE`, float16 par défaut.
+
+    float16 est le réglage d'EXP-D-010 (Aya). Falcon-H1 produit des `inf` / `nan` en float16 sur
+    un GPU T4 (pas de bfloat16) : EXP-D-013 utilise float32, plus lent mais stable.
+    """
+    name = (os.getenv("LLM_COMPUTE_DTYPE") or "float16").strip().lower()
+    if name not in COMPUTE_DTYPES:
+        raise ValueError(f"LLM_COMPUTE_DTYPE={name!r} : choisir parmi {COMPUTE_DTYPES}")
+    return name
 
 
 class TransformersGenerator:
@@ -232,9 +265,12 @@ class TransformersGenerator:
         if self.load_in_4bit and torch.cuda.is_available():
             from transformers import BitsAndBytesConfig
 
+            compute = getattr(torch, compute_dtype_name())
             kwargs["quantization_config"] = BitsAndBytesConfig(
-                load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16
+                load_in_4bit=True, bnb_4bit_compute_dtype=compute
             )
+            if compute is not torch.float16:  # parties non quantifiées dans le même type
+                kwargs["dtype"] = compute
         self._tok = AutoTokenizer.from_pretrained(self.name)
         self._model = AutoModelForCausalLM.from_pretrained(self.name, **kwargs)
 
@@ -265,7 +301,8 @@ class OpenAICompatibleGenerator:
     sépare deux appels ; une erreur 429 / 5xx ou un délai dépassé (`LLM_TIMEOUT`, défaut 300 s)
     est réessayé jusqu'à 6 fois avec une attente croissante. `LLM_REASONING_EFFORT` (optionnel,
     ex. `low`) limite la « réflexion » des modèles qui raisonnent avant de répondre (Gemini) ;
-    si l'API refuse ce champ ou `seed`, il est retiré.
+    si l'API refuse ce champ ou `seed`, il est retiré. `LLM_RESPONSE_FORMAT=json` (optionnel)
+    demande à l'API d'imposer une sortie JSON (`response_format = json_object`, EXP-D-015).
     """
 
     MAX_TOKENS = 1024  # marge pour les modèles qui « réfléchissent » avant de répondre
@@ -277,6 +314,7 @@ class OpenAICompatibleGenerator:
         self.min_interval = float(os.getenv("LLM_MIN_INTERVAL", "4"))
         self.timeout = float(os.getenv("LLM_TIMEOUT", "300"))
         self.reasoning_effort = os.getenv("LLM_REASONING_EFFORT") or None
+        self.json_mode = (os.getenv("LLM_RESPONSE_FORMAT") or "").strip().lower() == "json"
         self.dropped: list[str] = []  # champs refusés par l'API (à noter dans le rapport)
         self._last = 0.0
 
@@ -309,6 +347,8 @@ class OpenAICompatibleGenerator:
         }
         if self.reasoning_effort:
             payload["reasoning_effort"] = self.reasoning_effort
+        if self.json_mode:
+            payload["response_format"] = {"type": "json_object"}
         for field_name in self.dropped:
             payload.pop(field_name, None)
         for attempt in range(7):
@@ -325,7 +365,7 @@ class OpenAICompatibleGenerator:
                     refused = next(
                         (
                             f
-                            for f in ("reasoning_effort", "seed")
+                            for f in ("reasoning_effort", "response_format", "seed")
                             if f in payload and f in detail.lower()
                         ),
                         None,

@@ -26,6 +26,16 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | ID | Date | Lot | Tâche | Configuration | Métrique principale | Résultat | Décision |
 |----|------|-----|-------|---------------|---------------------|----------|----------|
 | EXP-C-016 | 2026-11-22 | C | NLI (Model 2) palier Gold : inversions de polarité (supports ↔ refutes) | prédictions Silver d'EXP-C-011 relues, sans inférence ; protocole écrit avant calcul ; règle : < 20 erreurs = descriptif | erreurs par type (test, n = 56) | inversions : principal 1 / 10 erreurs, zero-shot 1 / 11 (même paire NLI-P010), Bronze 16 / 30 ; erreurs des modèles surtout vers « neutral » (7 / 10, 9 / 11) | aucune conclusion sur un taux (trop peu d'erreurs) ; à rapprocher, qualitativement, d'EXP-D-011 (autre unité) |
+| EXP-D-011 | 2026-11-15 | D | Silver : verdict avec le NLI affiné du Lot C (PR #21) | même système qu'EXP-D-010 (recherche hybride top 5, gabarit A1–A4, Aya Expanse 8B 4 bits, prompt v1, graine 42) ; seul change le NLI : règles Bronze → mDeBERTa-v3 affiné (EXP-C-011) ; configurations et hypothèses fixées avant la mesure (commit 77a98e7) ; bootstrap apparié 10 000 tirages | exactitude / macro-F1 du verdict (test, 21 affirmations) | gabarit : 0.286 / 0.219 → **0.524 / 0.404** (+0.238, IC95 [0.000 ; 0.476], p = 0.031 ; macro-F1 +0.185, p = 0.019), arabe 0.29 → 0.86 ; mais exactitude = majorité (0.524, p = 0.56) ; Aya + indices NLI affiné 0.619 / 0.360 contre 0.714 / 0.408 avec les indices Bronze (H2 rejetée) | le NLI affiné sert au gabarit (repli, démo sans GPU) ; système officiel inchangé : Aya sans indices (EXP-D-010) ; suite (Gold) : inversions de polarité, abstention du gabarit à combiner avec le LLM |
+| EXP-D-021 | 2026-11-27 | D | Incertitude du verdict calculée à partir du NLI | u = 1 − soutien des passages cités au verdict (confiances du NLI affiné, aucun paramètre) ; verdicts enregistrés (dev : EXP-D-018, test : EXP-D-015, graine 42), aucune nouvelle génération ; plan avant mesure (f0b29b5) | AUROC (verdict faux ; faux ou infidèle), Brier, ECE | dev : AUROC **0.96** [0.87 ; 1.00] ; test (descriptif) : 0.82 [0.63 ; 0.96], ECE 0.33 | **adoptée** comme indicateur de classement, non calibré |
+| EXP-D-020 | 2026-11-27 | D | Re-ranker cross-encoder après la recherche hybride | bge-reranker-v2-m3 (CPU) sur les 20 candidats RRF, top 5 ; modèle et règles fixés avant (f0b29b5, ba0417f) ; dev puis mesure unique sur le test v1 ; effet sur le verdict sur le dev (Falcon, 3 graines) | rappel@5, MRR ; bonnes réponses perdues (graine 42) | test : rappel@5 0.446 → **0.565** (+0.119, IC95 [0.037 ; 0.211], p = 0.003) ; verdict dev graine 42 : 0.733 → 0.833 mais **2** bonnes réponses perdues (arabizi) | adopté pour la recherche ; critère de sécurité du verdict non rempli → **non activé par défaut** (option) |
+| EXP-D-018 | 2026-11-22 | D | Gold : règle d'abstention R-abst (dev) | Falcon-H1-3B + JSON (comme EXP-D-015), NLI affiné du Lot C (EXP-C-011) au lieu de Bronze, 3 graines ; dev 20 affirmations + 10 phrases hors sujet ; R-abst appliquée après le LLM ; plan fixé avant mesure (commits fe97fdc, da06966, cf25004) | abstention justifiée ; bons verdicts avec preuve (dev, 30) | sans règle déjà **1.00** (12/12, 3 graines) ; R-abst appliquée **0 fois** ; exactitude 0.778 ± 0.051 (graine 42 : 0.733), couverture 0.533 ; avec preuve 10/18 (graine 42) | règle non adoptée (condition 1 impossible : plafond) ; test v2 sans R-abst |
+| EXP-D-017 | 2026-11-22 | D | Gold : LLM-juge local validé sur l'annotation humaine (dev) | Qwen2.5-3B-Instruct (Ollama), température 0, JSON ; 30 verdicts de Falcon (EXP-D-018, graine 42) en 2 moitiés de 15 ; prompts v1-v3 et candidat Qwen2.5-7B sur « mise au point », puis « mesure » une fois ; plan avant mesure (commits 3be7f11, 3d5df43, 0e83d36, 2a7e655) | kappa de Cohen juge / humain par étiquette ; validation si ≥ 0.60 | mesure (3B, v2) : fidélité **−0.03** [−0.47 ; 0.40], invention 0.00, pertinence 0.00 (mise au point : fidélité 0.31) | juge **non validé** pour les 3 étiquettes ; l'audit du test v2 reste humain |
+| EXP-D-016 | 2026-11-22 | D | Gold : audit humain des verdicts de Falcon sur le test v1 | 21 verdicts existants d'EXP-D-015 (graine 42), aucune nouvelle génération ; passages retrouvés par la recherche hybride refaite (citations vérifiées) ; annotation humaine selon le guide (commit 4e0ed92) | pertinence des citations, faits inventés, fidélité (descriptif) | justes 17/21 ; **fidèles 10/21** ; justes et fidèles **8/17** ; citations pertinentes 29/39 (0.74) ; faits inventés 6/21 ; 3 verdicts ne citent que des passages hors sujet | l'exactitude surestime la qualité : vérifier les citations ; audit à refaire sur le test v2 |
+| EXP-D-015 | 2026-11-19 | D | Silver : Falcon-H1-3B en local, format JSON imposé | comme EXP-D-014, seul changement : `LLM_RESPONSE_FORMAT=json` (Ollama, json_object) ; cache séparé ; plan fixé avant mesure (commit 325f28a) | exactitude / macro-F1 du verdict (test, 21) | **0.762 ± 0.048 / 0.600** (3 graines), valides 0.968, tunisien 5/5 ; contre gabarit +0.524, p = 0.0001 ; 2e passage d'un système Falcon-H1-3B sur le test | règle remplie : LLM de la démo et de l'intégration locales ; résultat officiel du Silver inchangé (Aya 8B) |
+| EXP-D-014 | 2026-11-19 | D | Silver : Falcon-H1-3B en local (Ollama, GTX 1650 4 Go) | GGUF Q4_K_M, 100 % GPU (2,1 Go), protocole d'EXP-D-010 (`--main-only`, 3 graines) ; plan fixé avant mesure | exactitude / macro-F1 / sorties valides (test, 21) | 0.651 ± 0.028 / 0.499, **valides 0.571** (9 réponses sans JSON sur 21) | règle non remplie (valides < 0.90) → EXP-D-015 |
+| EXP-D-013 | 2026-11-18 | D | Silver : Falcon-H1-7B contre Aya Expanse 8B | Colab T4, 4 bits, calcul float32 (float16 : inf / nan), protocole d'EXP-D-010 ; règle fixée avant mesure (commit 9433fca) | exactitude / macro-F1 (test, 21) | 0.698 ± 0.027 / **0.628 ± 0.083** ; abstention justifiée 1.00 (Aya 0.00) ; tunisien 0.6 | règle (exactitude > 0.730) non remplie : Aya 8B reste ; piste Gold (abstention) |
+| EXP-D-012 | 2026-11-19 | D | Silver : Tiny Aya (3,35 Md) contre Aya Expanse 8B | tiny-aya-global, 4 bits (Colab) puis API Cohere sans quantification, dev seulement | exactitude (dev, 20) | 4 bits 0.15 ± 0.05 (couverture 0.15) ; API 0.283 ± 0.104 (sélective 0.29) ; gabarit 0.50 | écarté après le dev ; test non mesuré |
 | EXP-D-010 | 2026-11-15 | D | Silver officiel : verdict par LLM ouvert ≤ 8 Md contraint aux preuves | CohereLabs/aya-expanse-8b (4 bits, Colab T4), même prompt v1 et mêmes contrôles qu'EXP-D-009, température 0.3, 3 graines locales (13, 42, 2026) ; recherche hybride (EXP-D-008) ; 4 ablations ; bootstrap apparié 10 000 tirages ; aucune donnée envoyée à une API | exactitude / macro-F1 du verdict (test, 21 affirmations) | LLM 0.730 ± 0.028 / 0.410 ± 0.016 (graine 42 : 0.714 / 0.401) vs gabarit + NLI Bronze 0.286 / 0.219 (+0.429, IC95 [0.143 ; 0.714], p = 0.004) et majorité 0.524 / 0.172 (exactitude +0.19, p = 0.055 ; macro-F1 +0.23, p = 0.004) ; couverture 1.00, abstention justifiée 0.00 ; tunisien 0.8 ; 0 citation invalide | résultat officiel du Silver ; exact mais jamais d'abstention (3 affirmations sans preuve jugées « faux ») ; suite : contrôle de pertinence avant le LLM, abstention évaluée (Gold) |
 | EXP-D-009 | 2026-11-15 | D | Comparaison (non officiel) : verdict par LLM contraint, API Gemini | gemini-3.5-flash-lite (API gratuite), prompt v1 figé sur le dev (JSON imposé, citations limitées aux passages fournis, abstention), température 0.3 ; recherche hybride (EXP-D-008) ; 3 exécutions ; 4 ablations ; bootstrap apparié 10 000 tirages | exactitude / macro-F1 du verdict (test, 21 affirmations) | LLM 0.810 / 0.844 (3 exécutions : 0.762 ± 0.048 / 0.809 ± 0.032) vs gabarit + NLI Bronze 0.286 / 0.219 (+0.524, IC95 [0.333 ; 0.714]) et majorité 0.524 / 0.172 ; précision sélective 1.00 ; tunisien 0.0 → 0.6 ; 0 citation invalide | comparaison seulement (modèle > 8 Md, données envoyées à une API) ; officiel : EXP-D-010 ; erreurs restantes = abstentions dues à la recherche (langue croisée, arabizi) ; suite : contamination (Gold), NLI fine-tuné |
 | EXP-D-008 | 2026-11-14 | D | Silver : recherche dense et hybride sur le test gelé | BM25 / dense e5-base / hybride RRF (BM25 + e5-base, k = 60, retenu a priori sur le dev) ; ablations sans seuil dense et e5-small ; top 5 ; bootstrap apparié 10 000 tirages, graine 42 | Rappel@5 / MRR (test, 18 affirmations avec preuve) | hybride 0.446 / 0.646 vs BM25 0.411 / 0.630 (R@5 +0.035, IC95 [-0.022 ; 0.111], p = 0.17) ; dense seul 0.394 / 0.630 ; fr 0.357 → 0.429 ; dev 0.944 vs 0.667 (EXP-D-003 reproduit) | hybride e5-base retenu pour le Silver ; gain non significatif sur le test ; suite : verdict (NLI fine-tuné du Lot C, LLM contraint) |
@@ -76,8 +86,148 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-B-011 | 2026-11-15 | B | Mesure exploratoire sur silver_40 (n = 40, une annotation indépendante non garantie, SPO n = 10 dont 3 réserves ouvertes, aucun texte tn en lettres arabes) | extracteur gelé (`1826244`), modes règles et parseurs ; `evaluate_double` (détection, modalité) et `evaluate --eval-set` (SPO, coréférence) ; IC graine 20261015, 1000 tirages | kappa ; détection et modalité par provenance (TArC / Tunifact fr / Tunifact ar) ; triplet exact, F1 de jetons, `resolved_text` | kappa label 0.660 (38 textes ; TArC seul 0.347) ; TArC : 24 textes sur 30 prédits affirmation, aucune affirmation gold chez Ghofrane ; modalité exactitude 0.395 (38) ; triplet exact 1/7 (règles) et 2/7 (parseurs) sans réserve, 0/3 avec réserve ; coréférence 0/1 | exploratoire, non comparable à EXP-B-010 ; 5 textes Tunifact déjà dans le pilote P01–P60 ; suite : arbitrage des réserves, eval_100 |
 | EXP-B-013 | 2026-11-20 (XLM-R : 2026-11-21) | B | Question de recherche 1 : extracteur gelé contre le TF-IDF et XLM-R + LoRA du Lot C (112 textes synthétiques du test du Lot C dans P061–P600) | extracteur gelé (mesure sur `a48e447`), modes règles et parseurs, unité texte ; TF-IDF d'EXP-C-010 reproduit (0.6435) ; XLM-R : 3 graines (42, 123, 2026), prédictions exportées par le Lot C ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | macro-F1 binaire de détection | Lot B 0.803 vs TF-IDF 0.825 vs XLM-R 0.851 ± 0.015 vs baseline 0.345 ; **tn (60)** : Lot B 0.707, TF-IDF 0.817, XLM-R 0.816 ± 0.030, Lot B − XLM-R −0.109 ± 0.030, non établi pour aucune graine ; tn en lettres arabes (18) : −0.365 ± 0.032, établi pour les 3 graines | aucune différence globale établie ; Lot B nettement derrière en tunisien en lettres arabes ; un seul annotateur |
 | EXP-B-014 | 2026-11-20 | B | Robustesse (INV) du système gelé : 7 perturbations à sens conservé sur P061–P600 (540 textes synthétiques) | une perturbation par texte et par type, graine 20261015, empreinte `c8b2a266…` ; modes règles et parseurs ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages | taux de changement de `is_claim` / `modality` ; Δ macro-F1 de détection | ponctuation −0.137 [−0.178 ; −0.097] (12 % de changements), presque tout sur les questions sans mot interrogatif du lexique (39 sur 40 contre 0 sur 10) ; fautes −0.019 ; casse et diacritiques 0 ; langue A2 changée par l'arabizi 11.6 % | reconnaissance des questions dépendante du « ? » ; lexique interrogatif de 6 entrées ; non corrigé (système gelé) |
+| EXP-B-015 | 2026-11-22 | B | Calibration de l'incertitude du système gelé (test P061–P600 synthétique, 540 textes ; pilote réel P01–P60) | confiance de factualité c_f agrégée comme `predict_text` (définie avant mesure) ; modes règles et parseurs ; ECE 10 intervalles (largeur, effectif), Brier, AUROC, risque-couverture ; Platt et isotonique réglés sur le pilote seulement ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages ; abstention à 0.6 / 0.8 fixés à l'avance | ECE, écart confiance − exactitude, Brier, AUROC, AURC ; exactitude sélective | détection (règles) : sous-confiance −0.158 [−0.191 ; −0.126], ECE 0.158, Brier 0.182 (baseline constante 0.169), AUROC 0.681 [0.641 ; 0.718] ; modalité : AUROC 0.655, `certainty` 0.304 (inverse) ; Platt : ECE −0.045 [−0.071 ; −0.011] en règles mais Brier +0.023 [+0.008 ; +0.037] en parseurs ; abstention à 0.6 : 54.6 % d'abstention, exactitude sélective 0.894 | confiance non calibrée (sous-confiante) mais informative ; recalibration sur 47 textes réels non robuste ; aucune intégration dans le système |
 
 ## Entrées
+
+### EXP-B-015 — Calibration de l'incertitude du système gelé
+- **Date** : 2026-11-22
+- **Auteur / Lot** : Membre 3 / Lot B
+- **Objectif / hypothèse** : mesurer si la confiance produite par l'extracteur gelé est calibrée
+  (critère Gold « calibration de l'incertitude »), sur- ou sous-confiante, et utile pour trier les
+  erreurs ; tester une calibration a posteriori réglée sur données réelles. **Mesure seulement** :
+  aucune règle ni aucun lexique modifié ; le test ne règle aucun paramètre.
+- **Données** :
+  - test gelé P061–P600 d'EXP-B-010 (540 textes synthétiques générés par un modèle de langue par catégorie (blocs consécutifs), annotés à la main par un seul annotateur (Lot C) ; protocole de génération à documenter par le Lot C ; hors dépôt), SHA-256
+    `5514039a5ad44c3b9a1416ef7dd82525aa708b28b78d603281da4693064f9a6b` ; le champ `source` ne
+    prouve pas une provenance naturelle (traçabilité limitée, voir EXP-B-010) ; groupes de langue
+    déclarés par le jeu ;
+  - pilote réel P01–P60 d'EXP-B-009 (deux annotateurs, mêmes fichiers et empreintes :
+    `ec50eda9…` et `d0eb33fc…`) ; gold = textes d'accord (47 pour le label, 35 pour la modalité),
+    puis chaque annotateur. **Jeu de mise au point** des règles : chiffres optimistes.
+- **Méthode / configuration** :
+  - **Scores définis avant la mesure** (lecture du code, sans modification) :
+    - c_f = `classify_factuality(...)[1]` = `min(1, 0.5 + |o − f| / 2)` (o, f : sommes des poids
+      des indices d'opinion et factuels), ∈ [0.5 ; 1] ;
+    - détection : **max** de c_f sur les phrases `is_claim` si le texte est prédit affirmation,
+      **min** sur toutes les candidates sinon (règle OU de `predict_text`) ; texte sans candidate :
+      c_f de la première phrase. Secondaire : même agrégation sur le champ exposé
+      `ExtractedClaim.confidence` = `max(confiance SPO, c_f)` (égal à c_f en mode règles) ;
+    - modalité : c_f de la phrase qui décide le label. Secondaire : `certainty` de la même phrase
+      (engagement du locuteur, non conçu comme confiance du système).
+  - Métriques : exactitude, confiance moyenne, écart ; ECE à 10 intervalles de même largeur et de
+    même effectif (ex aequo jamais séparés ; par valeur si moins de 5 valeurs distinctes — aucun
+    score n'est dans ce cas : c_f a 10 valeurs en règles, 11 en parseurs, mais 293 textes sur 540
+    à 0.5 en règles) ; MCE ; Brier ; AUROC (décisions justes contre fausses) ; exactitude
+    sélective à 50 / 70 / 90 % de couverture et AURC (ex aequo départagés en moyenne) ; baselines
+    « confiance = exactitude globale » et « confiance = 1.0 » ; par groupe de langue.
+  - IC bootstrap percentile 95 %, graine 20261015, 1000 tirages (mêmes tirages pour toutes les
+    métriques).
+  - Calibration a posteriori de la détection : Platt (cibles lissées) et isotonique (PAV,
+    interpolation linéaire, bornes constantes), **ajustées sur les 47 textes d'accord du pilote
+    seulement**, appliquées au test sans réajustement ; différence appariée après − avant, graine
+    42, 2000 tirages. Couche de post-traitement mesurée, non intégrée à `linguistic_analysis/`.
+  - Abstention sous des seuils **fixés avant la mesure** : 0.6 et 0.8 (c_f brut).
+- **Code** : extracteur gelé (`git diff 1826244 HEAD -- linguistic_analysis` ne touche que
+  `MODEL_CARD.md`) ; script `notebooks/lot_b_linguistic/mesures/calibration.py`, versionné
+  dans `main` par le commit de fusion `911e9b5` (PR #47).
+- **Commande reproductible** (depuis la racine du dépôt ; données et sortie hors dépôt) :
+
+  ```bash
+  git checkout 911e9b5
+  python -X utf8 notebooks/lot_b_linguistic/mesures/calibration.py \
+      --gold <test_P061_P600.tsv> --ids P061-P600 \
+      --dev-a <annotation_achraf.xlsx> --dev-b <annotation_pilote_A1_Ghofran_utf8.csv> \
+      --dev-ids P01-P60 --out-dir <dossier hors dépôt> \
+      --expect-gold-sha256 5514039a5ad44c3b9a1416ef7dd82525aa708b28b78d603281da4693064f9a6b \
+      --expect-dev-a-sha256 ec50eda9f0cafd810c196f98b871b66126774b670c4e2918c74a7d4e3ace2f08 \
+      --expect-dev-b-sha256 d0eb33fc2c51346dd8ed82bcfa991dc0ee5b0d3d22730cdd39bb9cdafc51dc87
+  ```
+
+  Sorties : `calibration.json`, `calibration.md` (identifiants, labels et chiffres ; aucun texte) ;
+  figures avec matplotlib (sinon `--figures-from calibration.json`). Contrôle : exactitudes
+  identiques à EXP-B-010 (règles 0.785 / 0.733, parseurs 0.789 / 0.731).
+- **Résultats** (test, 540 textes ; [IC 95 %]) :
+
+  | Mesure | Détection, règles | Détection, parseurs | Modalité, règles | Modalité, parseurs |
+  |---|---|---|---|---|
+  | Exactitude | 0.785 | 0.789 | 0.733 | 0.731 |
+  | Confiance moyenne (c_f) | 0.627 | 0.660 | 0.627 | 0.660 |
+  | Écart (confiance − exactitude) | **−0.158 [−0.191 ; −0.126]** | **−0.129 [−0.161 ; −0.098]** | **−0.106 [−0.142 ; −0.073]** | **−0.072 [−0.106 ; −0.037]** |
+  | ECE, 10 intervalles de même largeur | 0.158 [0.126 ; 0.191] | 0.129 [0.098 ; 0.161] | 0.119 [0.084 ; 0.152] | 0.091 [0.059 ; 0.125] |
+  | ECE, 10 intervalles de même effectif | 0.158 [0.129 ; 0.191] | 0.134 [0.107 ; 0.168] | 0.120 [0.089 ; 0.158] | 0.097 [0.067 ; 0.133] |
+  | MCE (largeur) | 0.214 | 0.199 | 0.182 | 0.131 |
+  | Brier | 0.182 [0.173 ; 0.192] | 0.163 [0.154 ; 0.173] | 0.195 [0.185 ; 0.207] | 0.186 [0.173 ; 0.199] |
+  | Brier, confiance = exactitude / = 1.0 | 0.169 / 0.215 | 0.167 / 0.211 | 0.196 / 0.267 | 0.196 / 0.269 |
+  | AUROC | **0.681 [0.641 ; 0.718]** | **0.741 [0.700 ; 0.779]** | **0.655 [0.613 ; 0.698]** | **0.693 [0.649 ; 0.741]** |
+  | Exactitude à 50 / 70 / 90 % de couverture | 0.878 / 0.825 / 0.795 | 0.902 / 0.858 / 0.807 | 0.822 / 0.771 / 0.743 | 0.844 / 0.801 / 0.750 |
+  | AURC | 0.110 [0.087 ; 0.136] | 0.089 [0.069 ; 0.110] | 0.157 [0.127 ; 0.191] | 0.150 [0.118 ; 0.186] |
+
+  - Score secondaire `certainty` (modalité, règles) : ECE 0.438 [0.404 ; 0.478], AUROC **0.304
+    [0.269 ; 0.339]** (sous 0.5 : une certitude élevée signale plutôt une erreur, celle du défaut
+    `assertif`). Champ exposé `confidence` (détection, parseurs) : ECE 0.083 [0.058 ; 0.119],
+    AUROC 0.665 [0.612 ; 0.714].
+  - Fiabilité (détection, règles) : intervalle [0.5 ; 0.6) 295 textes, confiance 0.500, exactitude
+    0.695 ; [0.7 ; 0.8) 56 textes, 0.750 contre 0.964 ; [0.9 ; 1.0] 79 textes, 0.967 contre 1.000.
+  - Par langue (détection, règles ; écart / AUROC) : fr −0.111 / 0.725 ; ar −0.191 / 0.615 ;
+    tn-arabe (81) −0.125 / 0.655 ; tn-arabizi −0.178 / 0.674 ; tn-mixte (49) −0.201 / 0.798. Les IC
+    de l'AUROC se recouvrent entre groupes.
+  - **Pilote réel** (règles ; ECE indicative, petits effectifs) :
+
+    | Gold | Tâche | N | Écart | ECE largeur | AUROC |
+    |---|---|---|---|---|---|
+    | accord | détection | 47 | −0.147 [−0.241 ; −0.047] | 0.168 [0.122 ; 0.266] | 0.887 [0.795 ; 0.963] |
+    | Achraf | détection | 60 | −0.017 [−0.124 ; +0.087] | 0.101 [0.052 ; 0.209] | 0.783 [0.657 ; 0.880] |
+    | Ghofrane | détection | 60 | −0.167 [−0.254 ; −0.079] | 0.168 [0.130 ; 0.258] | 0.870 [0.789 ; 0.935] |
+    | accord | modalité | 35 | +0.030 [−0.119 ; +0.187] | 0.127 [0.071 ; 0.286] | 0.711 [0.531 ; 0.881] |
+
+    En parseurs : AUROC de détection 0.972 [0.921 ; 1.000] (accord).
+  - **Calibration a posteriori** (réglée sur les 47 textes d'accord, appliquée au test ; après −
+    avant) :
+
+    | Mode | Méthode | Δ ECE | Δ Brier | Δ AUROC |
+    |---|---|---|---|---|
+    | règles | Platt (a = +14.21, b = −6.99) | **−0.045 [−0.071 ; −0.011]** | **−0.011 [−0.019 ; −0.003]** | 0.000 (contrôle) |
+    | règles | isotonique | +0.006 [−0.025 ; +0.039] | +0.007 [−0.003 ; +0.018] | **−0.027 [−0.039 ; −0.015]** |
+    | parseurs | Platt (a = +21.12, b = −11.44) | +0.025 [−0.007 ; +0.060] | **+0.023 [+0.008 ; +0.037]** | 0.000 (contrôle) |
+    | parseurs | isotonique | **+0.109 [+0.064 ; +0.154]** | **+0.083 [+0.058 ; +0.109]** | **−0.037 [−0.053 ; −0.022]** |
+
+  - **Abstention** (test, règles ; seuils fixés à l'avance) :
+
+    | Tâche | Seuil | Abstentions | Exactitude sélective (sans abstention) | Erreurs évitées | Justes perdues |
+    |---|---|---|---|---|---|
+    | détection | 0.6 | 54.6 % [50.6 ; 58.5] | 0.894 [0.854 ; 0.931] (0.785) | 77.6 % | 48.3 % |
+    | détection | 0.8 | 82.2 % [78.9 ; 85.6] | 0.990 [0.966 ; 1.000] (0.785) | 99.1 % | 77.6 % |
+    | modalité | 0.6 | 54.6 % | 0.841 [0.797 ; 0.887] (0.733) | 72.9 % | 48.0 % |
+    | modalité | 0.8 | 82.2 % | 0.938 [0.882 ; 0.980] (0.733) | 95.8 % | 77.3 % |
+
+    En parseurs, à 0.6 : 35.6 % d'abstentions en détection, exactitude sélective 0.882, 64.0 %
+    des erreurs évitées. Par langue (détection, règles, 0.6) : abstentions de 34.7 % (tn-mixte) à
+    70.4 % (tn-arabe).
+- **Analyse** :
+  - **La confiance n'est pas calibrée : elle est sous-confiante** (écart négatif, IC excluant 0,
+    dans les deux tâches et les deux modes, et sur le pilote d'accord en détection). Cause
+    visible dans le code : c_f vaut 0.5 dès qu'aucun indice ne départage opinion et fait, alors
+    que ces textes (54 % du test en règles) sont justes à 70 %. Son Brier en détection (0.182) est
+    moins bon que celui d'une confiance constante égale à l'exactitude (0.169).
+  - **Elle trie pourtant les erreurs** : AUROC 0.68 à 0.74 en détection, IC au-dessus de 0.5 ;
+    garder la moitié la plus confiante fait passer l'exactitude de détection de 0.785 à 0.878.
+  - `certainty` n'est pas une confiance : AUROC 0.30 en modalité (inverse).
+  - Test et pilote : même sous-confiance en détection ; AUROC plus élevée sur le pilote (0.887),
+    mais le pilote a servi à régler les règles et n'a que 47 textes : pas de conclusion sur
+    l'écart.
+  - **La calibration réglée sur le pilote n'est pas robuste** : Platt améliore ECE et Brier en
+    mode règles, mais dégrade le Brier en mode parseurs ; l'isotonique n'améliore rien et fait
+    baisser l'AUROC (ex aequo créés). Avec 47 textes réels de réglage et un test synthétique, le
+    décalage de distribution domine.
+  - Les seuils 0.6 et 0.8 abstiennent sur la majorité des textes (55 % et 82 % en règles) :
+    utiles pour signaler les décisions sûres, pas comme filtre en production.
+  - **Limites** : test synthétique, un seul annotateur ; pilote de mise au point (47 / 35 textes) ;
+    c_f borné à [0.5 ; 1] par construction et peu de valeurs distinctes ; seuils d'abstention non
+    optimisés (volontairement) ; scores secondaires mesurés pour comparaison seulement.
+- **Décision / suite** : résultat de calibration du Lot B pour le palier Gold, reporté dans
+  `linguistic_analysis/MODEL_CARD.md`. Aucune recalibration intégrée au système ; une calibration
+  utile demanderait un jeu réel de réglage plus grand (eval_100) et un test réel distinct.
 
 ### EXP-C-016 — NLI (Model 2), palier Gold : inversions de polarité (supports ↔ refutes) sur les prédictions Silver déjà sauvegardées
 - **Date** : 2026-11-22 (protocole écrit avant tout calcul)
@@ -110,7 +260,380 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   - principal et zero-shot ne diffèrent que sur 3 paires : NLI-P004 (principal faux, « depuis neutral »), P188 et P207 (zero-shot faux, « vers neutral ») ; aucune ne change le nombre d'inversions.
 - **Analyse** : sur le test NLI du Lot C, avec des preuves gold, les erreurs des deux modèles mDeBERTa vont surtout **vers « neutral »** (7 sur 10 pour le principal, 9 sur 11 pour le zero-shot) ; une seule inversion de polarité chacun. Les inversions sont en revanche la première erreur des règles Bronze (16 sur 30). Avec 10 et 11 erreurs, ce ne sont que des cas, pas des taux (règle fixée avant calcul) : on ne conclut pas sur un taux d'inversion du NLI affiné. Ce résultat ne contredit pas l'observation du Lot D, qui porte sur une autre unité (verdict d'une affirmation, vrai / faux) et d'autres entrées (passages retrouvés automatiquement, puis gabarit de verdict qui agrège plusieurs positions) ; une hypothèse à vérifier côté Lot D est que ses inversions viennent des passages retrouvés ou de l'agrégation, plutôt que du NLI seul sur une preuve correcte.
 - **Décision / suite** : aucun changement du modèle ; résultat transmis au Lot D pour sa discussion d'EXP-D-011 ; pour l'étudier, il faudrait les positions du NLI sur les passages du Lot D (paires affirmation / passage retrouvé), qui ne sont pas dans les données du Lot C.
+### EXP-D-021 — Incertitude du verdict calculée à partir du NLI
+- **Date** : 2026-11-27 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : remplacer la valeur d'incertitude fixe (affichée « non calibrée ») par une valeur
+  calculée (fiche de rôle, S6). Protocole : `docs/lot-d_protocole_reranker_incertitude.md`,
+  section 4.
+- **Plan fixé avant la mesure** : protocole, formule, cibles et règle de décision (commit
+  f0b29b5) ; code `rag_llm/gold_uncertainty.py`, lanceur `rag_llm/exp_d_021_incertitude.ps1`.
+- **Formule (aucun paramètre réglé)** : soutien `s` = plus haute confiance du NLI affiné parmi les
+  passages cités qui vont dans le sens du verdict (« soutient » pour vrai, « contredit » pour faux,
+  l'un ou l'autre pour trompeur) ; pour « preuves insuffisantes », moyenne sur les 5 passages de la
+  confiance « neutre » ; **u = 1 − s**.
+- **Données** : aucune nouvelle génération de Falcon ; verdicts enregistrés, graine 42 :
+  dev = 30 verdicts d'EXP-D-018 ; test v1 = 21 verdicts d'EXP-D-015 (descriptif). Recherche et NLI
+  affiné recalculés (déterministes) ; chaque passage cité fait partie des 5 retrouvés (contrôlé).
+  Cible secondaire : annotation humaine de fidélité (EXP-D-017 pour le dev, EXP-D-016 pour le test).
+- **Résultats** :
 
+  | Jeu | Cible | n | Positifs | AUROC [IC 95 %] | Brier | ECE |
+  |-----|-------|---|----------|-----------------|-------|-----|
+  | dev | verdict faux (principale) | 30 | 8 | **0.96** [0.87 ; 1.00] | 0.10 | 0.13 |
+  | dev | faux ou infidèle | 30 | 13 | 0.78 [0.57 ; 0.96] | 0.18 | 0.21 |
+  | test v1 | verdict faux | 21 | 4 | 0.82 [0.63 ; 0.96] | 0.26 | 0.33 |
+  | test v1 | faux ou infidèle | 21 | 13 | 0.70 [0.43 ; 0.94] | 0.31 | 0.34 |
+
+  Le calcul du test a été lancé deux fois : la première fois, l'annotation du test n'était pas dans
+  `evaluation/results/` (cible secondaire absente) ; la seconde, après copie du fichier, donne une
+  cible principale identique (AUROC 0.824) et ajoute la cible secondaire. Calcul déterministe,
+  aucune décision prise sur le test.
+- **Lecture** :
+  1. L'incertitude classe très bien les verdicts faux sur le dev (0.96) et encore bien sur le test
+     (0.82) : quand Falcon répond « vrai » en citant des passages qui contredisent l'affirmation
+     (défaut relevé dans EXP-D-016 et EXP-D-017), aucun passage cité ne soutient le verdict, et
+     l'incertitude vaut 1.
+  2. Elle prédit moins bien les verdicts infidèles (0.78 et 0.70) : une explication peut être
+     infidèle avec une étiquette juste.
+  3. Elle n'est **pas calibrée** (ECE 0.33 sur le test) : c'est un indicateur de classement, pas une
+     probabilité.
+  4. Limites : 30 et 21 verdicts, 8 et 4 erreurs ; dev fictif ; test déjà vu.
+- **Décision (règle fixée avant)** : borne basse de l'IC 95 % de l'AUROC principale sur le dev
+  (0.87) > 0.5 → **adoptée**. Affichage prévu : « incertitude estimée par le NLI (indicateur, non
+  calibré) », intégration avec le Lot E.
+
+### EXP-D-020 — Re-ranker cross-encoder après la recherche hybride
+- **Date** : 2026-11-27 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : ajouter le re-ranking prévu dans la fiche de rôle (S5) : reclasser les passages de la
+  fusion RRF par un cross-encoder. Protocole : `docs/lot-d_protocole_reranker_incertitude.md`,
+  section 3.
+- **Plan fixé avant la mesure** : modèle, nombre de candidats, règle de repli (vitesse) et règles de
+  décision (commit f0b29b5) ; code de l'étape « verdict sur le dev » (commit ba0417f), avant son
+  lancement. Code : `rag_llm/retrieval/rerank.py`, `rag_llm/gold_reranker.py`,
+  `rag_llm/gold_reranker_verdict.py`.
+- **Configuration** : `BAAI/bge-reranker-v2-m3` (multilingue, Apache 2.0), sur le CPU, longueur
+  512, score passé par une sigmoïde ; 20 candidats de la recherche hybride (BM25 + e5-base, RRF
+  k = 60), top 5 ; aucun autre modèle mesuré sur le test.
+- **Dev (contrôle et vitesse)** : 18 affirmations avec preuve : rappel@5 0.944 → 0.944, MRR
+  0.956 → 0.944 (fr 0.950 → 1.000 ; ar 1.000 → 1.000 ; tn 0.875 → 0.750) ; 1.6 s par affirmation
+  (< 15 s) → modèle principal conservé.
+- **Test v1 (mesure unique)** : 18 affirmations avec preuve :
+
+  | | Rappel@5 | MRR (top 5) |
+  |---|---|---|
+  | Hybride | 0.446 | 0.630 |
+  | Hybride + re-ranker | **0.565** | **0.773** |
+
+  Par langue (rappel@5) : fr 0.429 → 0.676 (n = 7) ; ar 0.672 → 0.672 (n = 6) ; tn 0.200 → 0.280
+  (n = 5). Bootstrap apparié : **+0.119**, IC 95 % [0.037 ; 0.211], p unilatéral = 0.003.
+  5.7 s par affirmation. Le rappel@5 de l'hybride reproduit EXP-D-008 (0.446) ; le MRR est ici
+  calculé sur le top 5 (EXP-D-008 : top 10, d'où 0.646).
+- **Décision sur la recherche** : conditions fixées avant remplies (rappel@5 du test en hausse avec
+  p < 0.05, rappel@5 du dev pas en baisse) → **adopté pour la recherche**.
+- **Effet sur le verdict (dev seulement, Falcon-H1-3B + JSON, NLI affiné, 3 graines, comparé à
+  EXP-D-018)** :
+
+  | Graine | Exactitude | Couverture | Abstention justifiée | Bonnes réponses perdues | Gagnées |
+  |--------|-----------|------------|----------------------|-------------------------|---------|
+  | 13 | 0.833 → 0.833 | 0.533 → 0.567 | 1.00 → 0.92 | 3 | 3 |
+  | 42 | 0.733 → 0.833 | 0.533 → 0.533 | 1.00 → 0.92 | **2** (dev-c09, dev-c17) | 5 |
+  | 2026 | 0.767 → 0.867 | 0.533 → 0.567 | 1.00 → 0.92 | 2 | 5 |
+
+  Les deux réponses perdues à la graine 42 sont en tunisien arabizi (dev-c09, dev-c17).
+- **Décision sur le verdict (règle fixée avant)** : au plus une bonne réponse perdue à la graine 42 :
+  **non rempli** (2), malgré un gain net d'exactitude. La règle n'est pas modifiée après coup :
+  le re-ranker **n'est pas activé par défaut** dans le pipeline ; il reste disponible comme option.
+- **Lecture** : le re-ranker améliore nettement la recherche en français et l'exactitude du verdict
+  sur le dev, mais reste faible en tunisien (rappel@5 0.280) et fait perdre des verdicts en arabizi,
+  cohérent avec l'absence de translittération de l'arabizi (Lot A2, MODEL_CARD §5). Le test a déjà
+  été vu : le gain est optimiste, mais aucun paramètre n'y a été réglé. Suite : l'activer après la
+  translittération de l'arabizi, et le réévaluer sur un test jamais vu.
+
+### EXP-D-018 — Gold : règle d'abstention R-abst sur le dev
+- **Date** : 2026-11-22 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : vérifier si la règle sans seuil « tous les passages cités sont neutres →
+  preuves insuffisantes » corrige les verdicts émis sans preuve (limite connue d'EXP-D-015),
+  sans perdre de bons verdicts. Protocole : `docs/lot-d_protocole_gold.md`, section 5.
+- **Plan fixé avant la mesure** : protocole (commits fe97fdc, da06966), code et lanceur
+  (`rag_llm/gold_abstention.py`, `rag_llm/exp_d_018_gold_abstention.ps1`, commit cf25004).
+- **Données** : dev du Lot D (20 affirmations fictives, dont 2 sans preuve) + 10 phrases hors sujet
+  (8 affirmations réelles de X-FACT, 2 phrases en tunisien rédigées par Hadil ;
+  SHA-256 `16006c44…ccc4ecc2`, vérifié par le script). Aucune donnée du test.
+- **Configuration** : Falcon-H1-3B-Instruct Q4_K_M (Ollama, GPU), prompt v1, JSON imposé,
+  température 0.3, graines 13 / 42 / 2026, recherche hybride top 5. **Changement par rapport à
+  EXP-D-015** : NLI affiné du Lot C (`NLI_BACKEND=fine-tuned`, EXP-C-011, sur le CPU) au lieu de
+  Bronze. Le LLM ne voit pas les positions NLI : elles ne servent qu'au repli et à R-abst.
+- **Règle de décision (fixée avant)** : R-abst adoptée si, graine 42, (1) l'abstention justifiée
+  augmente et (2) au plus une bonne réponse est perdue sur les affirmations qui ont une preuve.
+- **Résultats** (30 phrases ; 18 avec preuve, 12 sans preuve) :
+
+  | Graine | Exactitude | Couverture | Précision sélective | Abstention justifiée | Corrects avec preuve |
+  |--------|-----------|------------|---------------------|----------------------|----------------------|
+  | 13 | 0.833 | 0.533 | 0.812 | 1.00 | 13 / 18 |
+  | 42 | 0.733 | 0.533 | 0.625 | 1.00 | 10 / 18 |
+  | 2026 | 0.767 | 0.533 | 0.688 | 1.00 | 11 / 18 |
+  | moyenne | 0.778 ± 0.051 | 0.533 | 0.708 ± 0.095 | 1.00 | 11.3 ± 1.5 |
+
+  Avec R-abst : **résultats identiques**, la règle ne s'applique à aucun verdict (aucun verdict émis
+  ne cite uniquement des passages neutres). Bootstrap apparié de l'exactitude : +0.000.
+- **Lecture** :
+  1. Sur le dev, Falcon + JSON s'abstient déjà sur les 12 phrases sans preuve, dont les 10 hors
+     sujet et les 3 pièges : la limite vue en démonstration (phrase hors sujet jugée « faux ») ne se
+     reproduit pas ici. La condition 1 ne pouvait pas être remplie (plafond à 1.00).
+  2. L'avertissement du Lot C (le NLI affiné répond souvent « neutre ») ne se vérifie pas non plus :
+     0 bon verdict transformé en abstention.
+  3. Le défaut principal sur le dev est inverse : Falcon s'abstient sur des affirmations qui ont
+     une preuve (couverture 0.533 ; graine 42 : 2 affirmations avec preuve en abstention, 6 verdicts
+     émis faux).
+  4. Limites : dev fictif et petit (corpus de quelques passages, très différents des phrases hors
+     sujet) ; un seul ensemble de pièges ; effectifs trop faibles pour une conclusion générale.
+- **Décision** : règle de décision appliquée telle quelle : **R-abst non adoptée** ; le test v2 se
+  fait sans R-abst. Elle n'est pas modifiée après coup. Suite : annotation des 30 verdicts
+  (graine 42, Hadil ; 10 pour Wiem) et LLM-juge (EXP-D-017) ; l'abstention sera de nouveau mesurée
+  sur le test v2 (EXP-D-019), où les passages proposés sont réels.
+
+### EXP-D-017 — Gold : LLM-juge local validé sur l'annotation humaine
+- **Date** : 2026-11-22 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : savoir si un LLM local peut remplacer l'annotation humaine pour juger les verdicts
+  (pertinence des citations, fait inventé, fidélité de l'explication). Protocole :
+  `docs/lot-d_protocole_gold.md`, sections 4 et 6 ; guide `docs/lot-d_guide_annotation_verdict.md`.
+- **Plan fixé avant chaque mesure** : code, lanceur et prompt v1 (commit 3be7f11), prompt v2
+  (3d5df43), prompt v3 et règle d'arrêt (0e83d36), amendement « candidat Qwen2.5-7B » (2a7e655).
+- **Données** : les 30 verdicts de Falcon (graine 42) d'EXP-D-018 sur le dev (20 affirmations
+  fictives + 10 phrases hors sujet), avec les passages montrés au système. Partage fixe (graine 42)
+  en deux moitiés de 15 : « mise au point » (prompt modifiable) et « mesure » (une seule fois).
+- **Annotation humaine (référence)** : Hadil, à deux avec son binôme (annotation commune des
+  30 verdicts, sans outil d'IA, rendue avant tout lancement du juge ; une incohérence entre les lignes
+  dev-c16 et dev-hs01 corrigée avant tout calcul). Sur les 30 : 25 passages cités, tous
+  « pertinent » ; 8 explications avec un fait inventé ; 12 verdicts infidèles, surtout une étiquette
+  contraire à l'explication (l'explication contredit l'affirmation, le verdict dit « vrai » :
+  dev-c01, c02, c06, c07, c11). Annotations indépendantes des mêmes 10 verdicts (tirés avec la
+  graine 42) : Wiem (rendue, sans IA) ; Achref (rendue, dev-c04 laissé sans étiquette, « je ne sais pas »). Une quatrième annotation, prévue un temps, a été annulée.
+- **Juge** : Qwen2.5-3B-Instruct (Ollama, local, 100 % GPU), différent de Falcon ; température 0,
+  graine 42, JSON imposé.
+- **Résultats sur « mise au point »** (15 verdicts ; kappa de Cohen, IC 95 % par bootstrap) :
+
+  | Juge | Sorties inexploitables | Invention | Fidélité |
+  |------|------------------------|-----------|----------|
+  | 3B, prompt v1 | 8 / 15 | 0.00 (n = 13) | 0.14 [−0.43 ; 0.75] (n = 8) |
+  | 3B, prompt v2 (clés à plat oui/non, textes en arabe) | 0 | 0.00 | **0.31** [0.05 ; 0.67] |
+  | 3B, prompt v3 (règle de fidélité appliquée par le code) | 0 | 0.14 | 0.22 [0.00 ; 0.55] |
+  | 7B, prompt v2 (amendement) | 0 | 0.00 | 0.25 [0.00 ; 0.76] |
+
+  Pertinence : kappa non défini (tout « pertinent » chez l'humain et le juge). Erreurs observées :
+  v1 mélange les valeurs entre questions et rend des JSON vides sur les explications en arabe ; v2
+  lit bien le sens de l'explication mais juge « infidèle » des verdicts cohérents ; v3 voit des faits
+  absents presque partout (10 / 15) ; le 7B ne trouve qu'un verdict infidèle sur 15. Aucune version
+  ne détecte les inventions repérées par l'humain.
+- **Sélection (règle fixée avant)** : meilleur kappa de fidélité sur « mise au point » →
+  **3B, prompt v2**.
+- **Résultat sur « mesure »** (15 verdicts, 3B, prompt v2) :
+
+  | Étiquette | n | Accord brut | Kappa | IC 95 % | Humain / juge |
+  |-----------|---|-------------|-------|---------|---------------|
+  | Pertinence | 15 | 0.867 | 0.00 | [0.00 ; 0.00] | 15 pertinent / 13 pertinent, 2 non |
+  | Invention | 15 | 0.600 | 0.00 | [0.00 ; 0.00] | 6 oui, 9 non / 15 non |
+  | Fidélité | 15 | 0.467 | **−0.03** | [−0.47 ; 0.40] | 8 fidèle, 7 infidèle / 4 fidèle, 11 infidèle |
+
+  La commande « mesure » a été lancée deux fois : le second lancement a réutilisé les 15 réponses du
+  premier depuis le cache (même prompt, mêmes entrées) ; le résultat est identique.
+- **Lecture** :
+  1. Le juge n'est validé pour **aucune** étiquette : sur « mesure », il ne fait pas mieux que le
+     hasard pour la fidélité et ne détecte aucune invention.
+  2. La chute de 0.31 (« mise au point ») à −0.03 (« mesure ») montre que le meilleur score de mise au
+     point tenait au réglage et au hasard sur 15 verdicts : la séparation des deux moitiés a évité de
+     rapporter un chiffre trompeur.
+  3. Passer de 3B à 7B n'a pas aidé : juger la fidélité d'un verdict reste hors de portée de ces
+     petits modèles locaux, dans nos conditions.
+  4. Limites : 15 verdicts par moitié (intervalles très larges) ; dev fictif ; référence humaine
+     unique pour l'instant (annotation commune à deux) ; la définition de « fait inventé » est
+     ambiguë sur certains cas (dev-c04, c09, c17 : erreur de lecture ou hors sujet plutôt
+     qu'invention) — l'accord humain-humain dira si elle l'est aussi pour des annotateurs humains.
+- **Accord entre annotateurs (complément, script `rag_llm/gold_agreement.py`, commit bf3398e ;
+  sorties du juge déjà enregistrées, aucun nouveau lancement ; trois annotateurs humains au
+  2026-11-24)** :
+
+  | Paire | n | Fidélité : accord / kappa [IC 95 %] | Invention : accord / kappa [IC 95 %] |
+  |-------|---|--------------------------------------|---------------------------------------|
+  | Hadil / Wiem | 10 | 0.80 / **0.55** [0.00 ; 1.00] | 0.60 / 0.00 [0.00 ; 0.00] |
+  | Hadil / Achref | 9 | 0.44 / **−0.15** [−0.62 ; 0.50] | 0.78 / 0.50 [−0.17 ; 1.00] |
+  | Wiem / Achref | 9 | 0.44 / **−0.22** [−0.53 ; 0.00] | 0.67 / 0.00 [0.00 ; 0.00] |
+  | Hadil / juge | 30 | 0.53 / 0.15 [−0.13 ; 0.43] | 0.73 / 0.00 [0.00 ; 0.00] |
+  | Wiem / juge | 10 | 0.50 / 0.19 [0.00 ; 0.60] | 1.00 / non défini |
+  | Achref / juge | 9 | 0.56 / 0.14 [−0.47 ; 0.77] | 0.67 / 0.00 [0.00 ; 0.00] |
+
+  Pertinence : tous les passages cités sont « pertinent » pour les trois humains (kappa non défini).
+
+  Lecture :
+  1. **La fidélité n'est pas stable entre humains** : accord modéré entre Hadil et Wiem (0.55),
+     mais nul ou négatif avec Achref (−0.15, −0.22). Les désaccords portent sur deux cas que le
+     guide ne tranche pas assez clairement : (a) verdict contraire à sa propre explication
+     (dev-c01 : « vrai » alors que l'explication dit « contredit » ; jugé fidèle par Achref,
+     infidèle par Hadil et Wiem) ; (b) abstention dont l'explication décrit des passages non cités
+     (dev-hs04, hs05, hs09 : infidèles pour Achref, fidèles pour Hadil et Wiem ; Hadil a jugé
+     infidèles des cas semblables sur le test, tf-c13 et c15).
+  2. **L'invention est ambiguë** : accords humains de 0.00 à 0.50 selon la paire.
+  3. Le juge reste sous 0.20 avec chacun des trois humains pour la fidélité. Mais, faute d'accord
+     humain stable, on ne peut pas attribuer tout l'écart au juge : la référence elle-même est
+     incertaine. La conclusion « juge non validé » tient ; la cause est double (petit modèle et
+     consignes ambiguës).
+  4. Effectifs très faibles (9 ou 10 verdicts) : intervalles très larges.
+- **Décision** : juge **non validé** ; comme prévu au protocole (section 6), les trois étiquettes
+  restent annotées à la main sur le test v2 (EXP-D-019). **Avant le test v2** : préciser le guide
+  d'annotation sur les deux cas ambigus (verdict contraire à l'explication ; abstention qui décrit
+  des passages non cités) et sur la notion de fait inventé, puis vérifier l'accord humain sur un
+  petit lot du dev avant d'annoter le test. L'accord juge / humain y sera de nouveau
+  rapporté, à titre descriptif.
+
+### EXP-D-016 — Gold : audit humain des verdicts de Falcon sur le test Tunifact v1
+- **Date** : 2026-11-22 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : mesurer, au-delà de l'exactitude, si les verdicts de Falcon sont fondés sur les
+  passages cités (protocole `docs/lot-d_protocole_gold.md`, sections 3 et 8 ; guide
+  `docs/lot-d_guide_annotation_verdict.md`). Audit **descriptif** : le test a déjà été vu deux fois
+  (EXP-D-010, EXP-D-015), rien n'est réglé à partir de ces chiffres.
+- **Données** : les 21 verdicts de Falcon-H1-3B + JSON (graine 42) d'EXP-D-015 sur Tunifact v1,
+  **sans nouvelle génération**. Les passages montrés au système, non enregistrés, ont été retrouvés en
+  refaisant la recherche hybride (déterministe, sans LLM) ; chaque passage cité fait partie des cinq
+  retrouvés (contrôle du script `rag_llm/gold_audit_test.py`, commit 4e0ed92).
+- **Annotation** : Hadil, avec l'outil d'annotation et le guide, sans le verdict de référence.
+- **Résultats** (21 verdicts ; 18 émis, 3 abstentions ; 39 passages cités) :
+
+  | Langue | n | Justes | Fidèles | Justes et fidèles | Citations pertinentes | Faits inventés | Tout cité hors sujet |
+  |--------|---|--------|---------|-------------------|-----------------------|----------------|----------------------|
+  | fr | 9 | 7 | 3 | 2 | 9 / 11 | 2 | 0 |
+  | ar | 7 | 5 | 4 | 3 | 14 / 19 | 2 | 1 |
+  | tn | 5 | 5 | 3 | 3 | 6 / 9 | 2 | 2 |
+  | **total** | **21** | **17** | **10** | **8** | **29 / 39 (0.74)** | **6** | **3** |
+
+- **Lecture** :
+  1. **Falcon a souvent raison pour de mauvaises raisons** : sur 17 verdicts justes, 9 ne sont pas
+     fidèles (explication contraire aux passages, chiffre déformé, passage hors sujet). Exemples :
+     tf-c11 (arabizi) « faux » juste, mais l'explication parle du « port de Tunis » en citant un
+     commentaire de forum sans rapport ; tf-c19 « faux » juste en citant des commentaires sur la
+     révolution ; tf-c01 et tf-c06 attribuent 3 000 ou 3 300 médecins aux deux passages alors qu'ils
+     diffèrent. L'exactitude de 0.81 surestime donc la qualité réelle des verdicts.
+  2. **La limite vue en démonstration se reproduit sur des données réelles** : tf-c14 (hausse de
+     l'essence, aucune preuve dans le corpus) reçoit « faux » en citant un message de forum sur des
+     cadeaux d'anniversaire. Sur le dev fictif (EXP-D-018), Falcon s'abstenait toujours dans ce cas :
+     le dev, trop simple, ne représentait pas ce risque.
+  3. Les abstentions sans citation (tf-c13, c15) décrivent des passages non cités : jugées
+     infidèles selon le guide.
+  4. Les cas en tunisien sont les plus touchés par les citations hors sujet (2 sur 5).
+  5. Limites : 21 verdicts, une seule annotatrice sur le test, test déjà vu ; chiffres descriptifs.
+- **Décision** : la pertinence des citations et la fidélité deviennent des mesures obligatoires du
+  test v2 (EXP-D-019), annotées à la main (juge non validé, EXP-D-017). Piste pour la suite, à
+  évaluer sur le dev puis le test v2 : refuser un verdict dont aucun passage cité n'est pertinent
+  (contrôle de pertinence avant le verdict).
+
+### EXP-D-015 — Silver : Falcon-H1-3B en local avec format JSON imposé
+- **Date** : 2026-11-19 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : corriger la seule cause d'échec d'EXP-D-014 (réponses sans JSON) et vérifier la règle.
+- **Plan fixé avant la mesure** : `rag_llm/exp_d_015_falcon3b_json.ps1`, commit `325f28a`. Seul changement
+  par rapport à EXP-D-014 : `LLM_RESPONSE_FORMAT=json` (Ollama impose `response_format = json_object` ;
+  option ajoutée à `OpenAICompatibleGenerator`, sans effet par défaut, tests `test_rag_llm_json_mode.py`).
+  Règle inchangée (sorties valides ≥ 0.90 graine 42 ; exactitude moyenne ≥ majorité 0.524 ; meilleur que
+  le gabarit, p < 0.05).
+- **Incident (avant toute mesure)** : le premier lancement du dev a repris les 60 réponses d'EXP-D-014
+  dans le cache (la clé du cache ne contient pas le format). Correction : cache séparé
+  (`LLM_CACHE=evaluation/results/lot-d_llm_cache_exp-d-015.jsonl`, commité avant la relance) ; résultats
+  d'EXP-D-014 sauvegardés sous `*_exp-d-014.json` (même nom de fichier de sortie). Après la relecture
+  de la PR #33, le format JSON imposé entre dans la clé du cache (clé inchangée sans ce format).
+- **Résultats — dev (20, 60 réponses générées)** : 0.667 ± 0.076 / macro-F1 0.51 ± 0.045, couverture 0.80,
+  sorties valides **0.983 ± 0.029** (EXP-D-014 : 0.80) ; 1 rejet (`json_invalide`).
+- **Résultats — test gelé (21, une seule fois)** :
+
+  | | Exactitude | Macro-F1 | Couverture | Sélective | Valides | fr (9) | ar (7) | tunisien (5) |
+  |---|---|---|---|---|---|---|---|---|
+  | Falcon-H1-3B + JSON, graine 42 | **0.810** | 0.625 | 0.857 | 0.833 | 1.00 | 0.778 | 0.714 | **1.000** |
+  | 3 graines (moyenne ± é.-t.) | **0.762 ± 0.048** | 0.600 ± 0.029 | 0.762 ± 0.083 | | 0.968 ± 0.028 | | | |
+  | gabarit + NLI Bronze | 0.286 | 0.219 | 0.381 | 0.500 | | 0.444 | 0.286 | 0.000 |
+  | majorité (« faux ») | 0.524 | 0.172 | 1.000 | | | | | |
+
+  Contre le gabarit (graine 42) : exactitude +0.524 [0.286 ; 0.762], p = 0.0001 ; macro-F1 +0.406
+  [0.182 ; 0.682], p = 0.0002. **Règle remplie** (valides 1.00 ; 0.762 ≥ 0.524 ; p < 0.05).
+- **Analyse / limites** :
+  1. Imposer le JSON fait passer les sorties valides de 0.57 à 0.97 sur le test, sans perte de qualité.
+  2. **2e passage** d'un système Falcon-H1-3B sur le même test (EXP-D-014 puis EXP-D-015) : risque
+     d'optimisme, les deux résultats sont rapportés ensemble.
+  3. **Comparaison appariée avec Aya 8B** (EXP-D-010, graine 42, `rag_llm.compare_llm_runs`, calculée
+     après la mesure) : exactitude 0.810 contre 0.714, +0.095 IC95 [−0.095 ; 0.286] ; macro-F1 0.625
+     contre 0.401, +0.224 IC95 [−0.044 ; 0.391] → **aucune différence significative** dans un sens ou
+     dans l'autre (p « Aya meilleur » = 0.91 et 0.96). 6 verdicts différents : gagnés tf-c11 (arabizi,
+     « faux » au lieu de « vrai »), tf-c13 et tf-c15 (abstention correcte) ; perdu tf-c08 (abstention à
+     tort) ; tf-c05 et tf-c09 (« trompeur ») faux pour les deux modèles. **Abstention justifiée : 0.667**
+     (2 affirmations sans preuve sur 3 ; tf-c14 reste « faux ») contre **0.000** pour Aya 8B. Le
+     tunisien 5/5 porte sur 5 affirmations seulement.
+  4. Quantification GGUF (Ollama) différente de bitsandbytes (Colab) ; `max_tokens` 1024 (API) au lieu
+     de 300.
+- **Décision** : Falcon-H1-3B (Ollama, JSON imposé) est le LLM de la **démo et de l'intégration
+  locales** (Lot E), sans GPU distant ni API : `LLM_PROVIDER=ollama`, `LLM_BASE_URL=http://localhost:11434/v1`,
+  `LLM_MODEL=hf.co/tiiuae/Falcon-H1-3B-Instruct-GGUF:Q4_K_M`, `LLM_RESPONSE_FORMAT=json`. Le **résultat
+  officiel du Silver reste Aya Expanse 8B** (EXP-D-010), comme prévu dans le plan.
+
+### EXP-D-014 — Silver : Falcon-H1-3B en local (Ollama, GPU 4 Go)
+- **Date** : 2026-11-19 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : un LLM ≤ 8 Md qui tourne entièrement sur le PC de l'équipe (GTX 1650, 4 Go), pour
+  l'intégration locale, sans GPU distant ni API (Aya 8B demande ~6 Go).
+- **Plan fixé avant la mesure** : `rag_llm/exp_d_014_falcon3b_local.ps1` (commité avant toute exécution).
+  Falcon-H1-3B-Instruct, GGUF Q4_K_M (`hf.co/tiiuae/Falcon-H1-3B-Instruct-GGUF:Q4_K_M`), servi par Ollama
+  (100 % GPU, 2,1 Go) ; protocole d'EXP-D-010 (`--main-only`, prompt v1, température 0.3, top-p 0.9,
+  graines 13 / 42 / 2026, recherche hybride top 5, NLI Bronze pour le repli). Règle : voir EXP-D-015.
+- **Vitesse** (après le premier chargement) : lecture du prompt ~165 tokens/s, génération ~47 tokens/s,
+  soit ~10–15 s par verdict.
+- **Résultats** :
+  - dev (20) : 0.633 ± 0.029 / macro-F1 0.49 ± 0.012, couverture 0.78, sorties valides 0.80 ± 0.087 ;
+  - test gelé (21) : graine 42 0.667 / 0.502, couverture 0.714, sélective 0.80, **valides 0.571**
+    (9 réponses sans JSON → repli gabarit) ; fr 0.667, ar 0.857, tunisien 0.4 ; 3 graines 0.651 ± 0.028 /
+    0.499 ± 0.023, valides 0.587 ± 0.073 ; contre gabarit +0.381 [0.19 ; 0.571], p < 0.001.
+- **Décision** : règle non remplie (sorties valides < 0.90) ; cause technique identifiée (le modèle
+  oublie le JSON) → EXP-D-015 (format JSON imposé), avec un plan fixé avant la mesure.
+
+### EXP-D-013 — Silver : Falcon-H1-7B contre Aya Expanse 8B
+- **Date** : 2026-11-18 — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : Falcon-H1-7B (7,6 Md ; 18 langues dont l'arabe et le français ; meilleur modèle ≤ 8 Md
+  sur les dialectes arabes de DialectalArabicMMLU, sans tunisien) donne-t-il de meilleurs verdicts
+  qu'Aya Expanse 8B ?
+- **Plan fixé avant la mesure** : `notebooks/lot_d_rag/05_falcon_h1.ipynb`, commit `9433fca`. Protocole
+  d'EXP-D-010 (Colab T4, 4 bits, `--main-only`, 3 graines). Règle : Falcon remplace Aya 8B si sorties
+  valides ≥ 0.90 et exactitude moyenne > 0.730.
+- **Incident (avant toute mesure)** : premier essai arrêté par une erreur `inf` / `nan` (calcul float16 ;
+  le T4 n'a pas de bfloat16), aucun résultat produit. Correction : calcul float32
+  (`LLM_COMPUTE_DTYPE`, float16 par défaut pour Aya ; tests `test_rag_llm_compute_dtype.py`). Le notebook
+  n'avait pas été commité avant cet essai : plan, règle et correctif commités ensemble (`9433fca`) avant
+  la mesure.
+- **Résultats** :
+  - dev (20) : 0.80 / macro-F1 0.583, couverture 0.90, valides 1.00, identique sur les 3 graines
+    (Aya 8B : 0.75 / 0.557) ;
+  - test gelé (21) : graine 42 0.667 / 0.533, couverture 0.714, sélective 0.733, valides 1.00 ; fr 0.556,
+    ar 0.857, tunisien 0.6 ; 3 graines **0.698 ± 0.027 / 0.628 ± 0.083** ; contre gabarit +0.381
+    [0.143 ; 0.619], p = 0.0015 (macro-F1 +0.315, p = 0.0048).
+  - Graine 42, par affirmation : **abstention justifiée 1.00** (tf-c13, c14, c15 : « preuves
+    insuffisantes » ; Aya 8B : 0.00) ; abstentions à tort sur tf-c08, c11, c19 (dont 2 en arabizi) ;
+    erreurs tf-c01, c17 (justes avec Aya) et tf-c05, c09 (« trompeur » jamais produit, comme Aya).
+    Par rapport à Aya 8B (d'après EXP-D-010) : 3 affirmations gagnées, 4 perdues. Comparaison appariée
+    avec le fichier d'EXP-D-010 (`rag_llm.compare_llm_runs`) à ajouter.
+- **Décision** : règle non remplie (0.698 < 0.730) → **Aya 8B reste**. À retenir pour le Gold : macro-F1
+  bien supérieur et abstention correcte sur les affirmations sans preuve, là où Aya ne s'abstient jamais.
+  Le fichier de sortie indique `exp_id: EXP-D-009` (valeur écrite en dur dans `silver_verdict.py` ;
+  option `--exp-id` ajoutée après la relecture de la PR #33, défaut inchangé).
+
+### EXP-D-012 — Silver : Tiny Aya (3,35 Md) contre Aya Expanse 8B
+- **Date** : 2026-11-16 (Colab) et 2026-11-19 (API) — **Auteur / Lot** : Membre 5 (Hadil) / Lot D
+- **Objectif** : un modèle assez petit pour un portable (GPU 4 Go) perd-il beaucoup par rapport à Aya 8B ?
+- **Plan fixé avant la mesure** : `rag_llm/compare_llm_runs.py` et `notebooks/lot_d_rag/04_tiny_aya.ipynb`
+  (`tiny-aya-global` principal, `tiny-aya-earth` secondaire, protocole d'EXP-D-010, dev puis test).
+- **Résultats (dev, 20 affirmations fictives)** :
+  - `tiny-aya-global`, 4 bits sur Colab : 0.15 ± 0.05 / macro-F1 0.089, **couverture 0.15** (répond
+    « preuves insuffisantes » presque toujours), valides 1.00 ;
+  - même modèle sans quantification, API Cohere (clé d'essai ; dev fictif, aucune donnée Tunifact
+    envoyée) : 0.283 ± 0.104 / 0.194, couverture 0.82, **précision sélective 0.29** ;
+  - références : gabarit 0.50, majorité 0.60, Aya 8B 0.75.
+- **Écart au plan** : arrêt après le dev (le test et `tiny-aya-earth` n'ont pas été mesurés) : le modèle
+  fait moins bien que le gabarit et la majorité, avec ou sans quantification ; aucune chance de remplir
+  la règle.
+- **Décision** : Tiny Aya écarté. Le comportement d'abstention dépend fortement du modèle (Aya 8B ne
+  s'abstient jamais, Tiny Aya presque toujours) : l'abstention doit être contrôlée par le système.
+  Note : Aya Expanse 8B n'est plus disponible dans l'API Cohere (retiré le 4 avril 2026).
 ### EXP-B-014 — Robustesse (INV) du système gelé : perturbations à sens conservé
 - **Date** : 2026-11-20
 - **Auteur / Lot** : Membre 3 / Lot B
@@ -582,6 +1105,96 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   rapport (section 2.b) et la revue Silver. Suite : étudier les textes arabizi courts ou proches du
   français ; modèle appris pour le tunisien en lettres arabes selon le protocole pré-inscrit
   (`docs/lot-a2_modele_tn_protocole.md`), après la double annotation.
+
+### EXP-D-011 — Silver : verdict avec le NLI affiné du Lot C
+- **Date** : 2026-11-15 (exécution Colab, horloge UTC ; nuit du 15 au 16/11 à Tunis)
+- **Auteur / Lot** : Membre 5 (Hadil) / Lot D, avec le composant Silver du Lot C (Wiem, PR #21)
+- **Objectif / hypothèse** : le modèle NLI affiné du Lot C (EXP-C-011, `NLI_BACKEND=fine-tuned`)
+  améliore-t-il le verdict du Lot D par rapport au NLI Bronze (règles par lexique) d'EXP-D-010 ?
+  - **H1** : `gabarit + NLI affiné` meilleur que `gabarit + NLI Bronze` ;
+  - **H2** : `LLM + indices NLI affiné` meilleur que `LLM + indices NLI Bronze`.
+- **Données** : dev fictif (20 affirmations) ; test Tunifact v1 **gelé le 23/10/2026** (21
+  affirmations : fr 9, ar 7, tunisien 5 ; corpus de preuves de 84 passages distincts), empreintes vérifiées avant la mesure.
+  Calcul dans une session Colab (GPU T4) ; aucune donnée envoyée à une API.
+- **Méthode / configuration** (fixées avant la mesure : mail à Achref du 15/11 et commit `77a98e7`,
+  poussé avant le dev et le test ; rien n'est réglé) :
+  - même système qu'EXP-D-010 : recherche hybride BM25 + e5-base, top 5, faite **une seule fois**
+    (mêmes passages pour tous les systèmes) ; gabarit avec les mêmes seuils A1–A4 ; Aya Expanse 8B
+    (4 bits), prompt v1, température 0.3, top-p 0.9, **graine 42** ;
+  - **seul change le moteur NLI** qui donne les positions (soutient / contredit / neutre) :
+    `bronze` (règles, référence) ou `fine-tuned` = checkpoint
+    `nli_mdeberta-ft_v3_lr1e-05_e6_seed42` (lr 1e-5, époque 1, graine 42 ; `train_log.json`
+    vérifié ; SHA-256 de `model.safetensors` enregistré dans le fichier de résultats, début
+    `72881aba54d94ede`) ; le script s'arrête si le modèle affiné ne se charge pas ;
+  - 5 systèmes : gabarit + NLI Bronze ; gabarit + NLI affiné ; LLM sans indices ; LLM + indices
+    NLI Bronze ; LLM + indices NLI affiné. Les références sont recalculées dans la même exécution ;
+  - bootstrap apparié (10 000 tirages, graine 42), exactitude et macro-F1 : H1, H2, et LLM + indices
+    NLI affiné contre LLM sans indices ; en plus, accord des deux NLI passage par passage.
+  - Exécution du test : la session Colab s'est coupée pendant une première exécution ; relance du
+    même code, les 57 générations déjà faites ont été reprises du cache (6 nouvelles) : aucune
+    modification entre les deux, pas de nouvelle mesure.
+- **Code** : `rag_llm/silver_verdict_nli.py`, `tests/test_rag_llm_silver_nli.py`,
+  `notebooks/lot_d_rag/03_silver_verdict_nli.ipynb` (branche `lot-d-silver-nli`) ; sortie
+  `evaluation/results/lot-d_silver_verdict_nli_<split>_20261115.json` (non versionnée).
+- **Commande reproductible** (depuis la racine du dépôt, avec le corpus privé et le checkpoint
+  graine 42 installés) : `python -X utf8 -m rag_llm.silver_verdict_nli --splits test`.
+  Commande documentée pour reproduire la mesure ; le test gelé n’est pas relancé dans cette relecture.
+- **Résultats — test gelé (21 affirmations)** :
+
+  | Système | Exactitude | Macro-F1 | Couverture | Précision sélective | Abstention justifiée | fr (9) | ar (7) | tunisien (5) |
+  |---|---|---|---|---|---|---|---|---|
+  | gabarit + NLI Bronze (= EXP-D-010) | 0.286 | 0.219 | 0.381 | 0.500 | 0.667 | 0.444 | 0.286 | 0.000 |
+  | **gabarit + NLI affiné** | **0.524** | **0.404** | 0.714 | 0.600 | 0.667 | 0.333 | **0.857** | 0.400 |
+  | LLM sans indices (= EXP-D-010, officiel) | 0.714 | 0.401 | 1.000 | 0.714 | 0.000 | 0.667 | 0.714 | 0.800 |
+  | LLM + indices NLI Bronze (= EXP-D-010) | 0.714 | 0.408 | 1.000 | 0.714 | 0.000 | 0.556 | 0.714 | 1.000 |
+  | LLM + indices NLI affiné | 0.619 | 0.360 | 1.000 | 0.619 | 0.000 | 0.556 | 0.714 | 0.600 |
+  | majorité (« faux », du dev) | 0.524 | 0.172 | 1.000 | | | | | |
+
+  - Les 3 références redonnent exactement les chiffres d'EXP-D-010 ; sorties du LLM valides 1.00,
+    0 citation invalide pour tous les systèmes.
+  - **H1** (gabarit affiné contre gabarit Bronze) : exactitude +0.238 [0.000 ; 0.476], p = 0.031 ;
+    macro-F1 +0.185 [0.011 ; 0.391], p = 0.019 → **confirmée**.
+  - Gabarit affiné contre majorité (calculé après la mesure, mêmes prédictions) : exactitude
+    +0.000 [−0.333 ; 0.333], p = 0.557 (aucune différence) ; macro-F1 +0.232 [0.006 ; 0.455],
+    p = 0.022.
+  - **H2** (indices affinés contre indices Bronze) : exactitude −0.095 [−0.238 ; 0.000], p = 1.0 ;
+    macro-F1 −0.048 [−0.213 ; 0.000], p = 0.99 → **rejetée**. Contre LLM sans indices : −0.095,
+    macro-F1 −0.040 [−0.205 ; 0.026], p = 0.89.
+  - Accord des deux NLI : 0.533 sur les 105 couples affirmation–passage retrouvés
+    (21 affirmations × top 5 ; un même passage du corpus peut être retrouvé pour plusieurs
+    affirmations, il ne s’agit donc pas de 105 passages distincts) ; le NLI affiné prend position bien plus souvent
+    (soutient 22, contredit 26, neutre 57) que les règles (8, 10, 87).
+  - Verdicts du gabarit changés par le NLI affiné : 12 sur 21 → 6 corrigés (`tf-c04`, `c06`, `c07`,
+    `c12`, `c18`, `c20`), 1 cassé (`tf-c03`, « faux » → « vrai »), 5 restés faux.
+  - Erreurs restantes du gabarit affiné (10) : 5 inversions vrai / faux (`tf-c03`, `c10`, `c17`,
+    `c19`, `c21`) ; 4 abstentions sur des affirmations qui ont une réponse (`tf-c05`, `c08`, `c09`,
+    `c11`, dont les 2 « trompeur ») ; 1 affirmation sans preuve jugée « faux » (`tf-c13`).
+  - Indices affinés donnés au LLM : 3 verdicts changés, 2 cassés en arabizi (`tf-c11` → « trompeur »,
+    `tf-c19` → « vrai »), 1 erreur changée en une autre (`tf-c05`).
+- **Résultats — dev (20 affirmations)** : gabarit Bronze 0.50 / 0.375, gabarit affiné 0.75 / 0.539
+  (+0.25, p = 0.027) ; LLM sans indices 0.75 / 0.557 (= EXP-D-010) ; indices Bronze 0.75 / 0.542 ;
+  indices affinés 0.70 / 0.367. Mêmes tendances que le test.
+- **Analyse** :
+  1. Le composant Silver du Lot C **sert dans la chaîne** : il améliore nettement le gabarit
+     (+0.24, significatif), surtout en arabe (0.29 → 0.86), langue où les règles par lexique
+     trouvaient peu d'indices. En français, il fait légèrement moins bien (0.44 → 0.33).
+  2. Mais le gabarit affiné **n'est pas meilleur que la classe majoritaire en exactitude** (0.524
+     des deux côtés) ; il ne la dépasse qu'en macro-F1. Le LLM reste devant (0.714).
+  3. Donner ses positions au LLM **nuit** (H2 rejetée) : le LLM suit les positions affirmées du NLI,
+     y compris quand elles sont fausses (arabizi). Le NLI a été affiné sur 174 paires seulement et
+     n'est pas significativement meilleur que le zero-shot sur son propre test (EXP-C-011).
+  4. Erreur principale du NLI affiné : **l'inversion de polarité** (5 erreurs sur 10, « soutient »
+     au lieu de « contredit » ou l'inverse).
+  5. Point positif du gabarit : il **s'abstient correctement** sur 2 des 3 affirmations sans preuve
+     (abstention justifiée 0.667), là où le LLM ne s'abstient jamais (0.000). Les deux systèmes
+     sont complémentaires.
+  6. **Limites** : petit test (21 affirmations ; une affirmation = 0.048 d'exactitude) ; une seule
+     graine pour le LLM ; test du NLI affiné du Lot C également petit (n = 56) ; contamination
+     possible (articles publics), non mesurée.
+- **Décision / suite** : le NLI affiné devient le moteur conseillé pour le **gabarit** (repli du LLM
+  et démo sans GPU, `NLI_BACKEND=fine-tuned`) ; le **système officiel reste inchangé** : Aya **sans
+  indices NLI** (EXP-D-010). Suite (Gold) : traiter les inversions de polarité (Lot C) ; combiner
+  l'abstention du gabarit et le verdict du LLM, à fixer sur le dev puis à mesurer une seule fois.
 
 ### EXP-B-011 — Mesure exploratoire sur silver_40 (détection, modalité, SPO, coréférence)
 - **Statut** : **exploratoire, n = 40, une annotation indépendante non garantie, SPO n = 10 dont
