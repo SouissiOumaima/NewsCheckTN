@@ -51,8 +51,8 @@ N_TEST, MIN_KEPT = 56, 40
 EXPERIMENTS = {
     "tn": {
         "exp_id": "EXP-C-012",
-        "file": "reecritures_tn_v1_gele.csv",
-        "sha256": None,
+        "file": "reecritures_tn_v2_humain_gele.csv",
+        "sha256": "1c91aa48f32bc14f44b5b7879fbd862677d3eb6582bbddc5526d00ff904797a5",
         "variants": {"tn_arabe": "claim_tn_arabe", "arabizi": "claim_arabizi"},
         "claim_lang": "tn",
         "group_by": "evidence_lang",  # affirmation tunisienne / preuve fr ou ar
