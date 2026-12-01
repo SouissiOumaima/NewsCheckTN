@@ -25,6 +25,7 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 
 | ID | Date | Lot | Tâche | Configuration | Métrique principale | Résultat | Décision |
 |----|------|-----|-------|---------------|---------------------|----------|----------|
+| EXP-A2-021 | 2026-12-01 | A2 | Gold : biais par source/registre et longueur, calibration arabizi, abstention sélective et INV orthographique | `normalization/gold_bias_calibration.py` (système gelé `normalize.py`) ; 5 sources (1 316 textes : eval_30 34, TSAC AR 100, TSAC latin 86, UD PADT test 680, UD FR-GSD test 416) ; tranches 1–3 / 4–7 / 8–15 / ≥ 16 mots ; marges δ ∈ {0, 0.5, 1, 2, 3} ; perturbations P11–P13 ; Wilson 95 %, bootstrap 1 000 tirages, graine 20261122 | macro-F1 / fausses alertes par source ; écart exactitude par longueur ; ECE / Brier / AUROC ; précision sélective ; taux de bascule P11–P13 | presse 0/680 (PADT) et 0/416 (GSD) ; biais longueur AR écart **0.408** (rappel tn 0.143 sur 1–3 mots → 0.783 sur ≥ 16 mots) vs latin 0.000 ; arabizi **ECE 0.056**, Brier 0.081, AUROC 0.938 ; abstention δ = 3.0 : couv. 0.849, exact. sélective **0.945**, rappel tn **1.000** ; P11 (`ch/sh`, `ou/u`) **4/41 (9.8 %, fragile)** | mesure seulement (règles inchangées) ; clôt les audits biais, calibration et abstention du Gold Lot A2 ; suite : variantes digrammes arabizi |
 | EXP-E-002 | 2026-12-01 | E | Gold : robustesse aux paraphrases (INV), biais par sujet/source et calibration du pipeline | `evaluation/gold_robustness_bias.py` sur `claims_dev.jsonl` (n = 20, FR/AR/TN) et 20 paraphrases sémantiques (`claims_dev_paraphrases.jsonl`, SHA-256 `b791cd9c…`) ; BM25 + NLI Bronze + gabarit ; bootstrap apparié 1 000 tirages, graine 20261201 | taux de bascule verdict, R@5 / MRR / Jaccard@5, ECE, écart max macro-F1 sujet/source | R@5 0.667 → 0.694 (Jaccard@5 0.746), MRR 0.907 → 0.944 ; verdict acc 0.500 → 0.450, **bascule 0.350 (7/20)** ; citations valides 1.000 ; ECE 0.200, Brier 0.248 ; écart max macro-F1 sujet 0.600, source 0.135 | pipeline lexical sensible aux paraphrases (35 % de bascules) ; protocole prêt pour réexécution sur corpus privé Tunifact v2 |
 | EXP-C-017 | 2026-12-01 | C | Silver : reproduction FEVER (Thorne et al., 2018) — retrieval BM25 et NLI 3 classes | `evaluation/fever_benchmark.py` sur `copenlu/fever_gold_evidence` (`valid.jsonl` SHA-256 `5da0ccc0…` ; `test.jsonl` SHA-256 `3f4c9a9c…`, échantillon stratifié équilibré n = 600, 200/classe) ; BM25 vs aléatoire (400 requêtes vérifiables) ; NLI majorité / Bronze / TF-IDF+LR (3 graines 13, 42, 2026) / ablation `claim-only` ; bootstrap apparié 1 000 tirages | Recall@5, MRR (retrieval) ; macro-F1 3 classes, ECE (NLI) | retrieval BM25 **R@5 0.819** (Hit@1 0.662, MRR 0.746) vs aléatoire 0.006 (+0.813, IC95 [0.776 ; 0.851], p < 0.001) ; NLI macro-F1 majorité 0.167, Bronze 0.359, TF-IDF+LR **0.478 ± 0.015** (+0.104 vs Bronze, IC95 [0.051 ; 0.156], p < 0.001), ablation `claim-only` **0.488 ± 0.012** (écart −0.021, p = 0.808) | reproduction FEVER validée ; l'ablation confirme le biais d'hypothèse (Schuster et al., 2019) sur les modèles sac-de-mots et justifie l'encodeur NLI cross-attention (`mDeBERTa-v3`) |
 | EXP-C-016 | 2026-11-22 | C | NLI (Model 2) palier Gold : inversions de polarité (supports ↔ refutes) | prédictions Silver d'EXP-C-011 relues, sans inférence ; protocole écrit avant calcul ; règle : < 20 erreurs = descriptif | erreurs par type (test, n = 56) | inversions : principal 1 / 10 erreurs, zero-shot 1 / 11 (même paire NLI-P010), Bronze 16 / 30 ; erreurs des modèles surtout vers « neutral » (7 / 10, 9 / 11) | aucune conclusion sur un taux (trop peu d'erreurs) ; à rapprocher, qualitativement, d'EXP-D-011 (autre unité) |
@@ -97,6 +98,66 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-A2-020 | 2026-11-22 | A2 | Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé | configuration figée d'EXP-A2-015 (lr 2e-5, 4 époques, seuil 0.30), 800 textes, graines 1 à 3 ; inférence locale ; empreintes figées avant la mesure (`f4dd17e`) ; IC bootstrap 1 000 tirages par graine | rappel et précision `tn` (test, 255 `t` + 45 `a`) ; fausses alertes sur une presse neuve ; macro-F1 eval_30 | rappel 0.898 ± 0.021 vs 0.392 (lexique seul) ; précision 0.952 ± 0.011 vs 0.980 ; presse 8.4 % (règles 0 %) ; eval_30 0.913 vs 0.943 ; critères 1 et 2 atteints, 3 et 4 non atteints | indicatif (un seul annotateur) ; cascade NON intégrée à `normalize.py` ; suite : négatifs de presse à l'entraînement, seuil sur un dev de presse distinct |
 
 ## Entrées
+
+### EXP-A2-021 — Gold : biais par source/registre et longueur, calibration arabizi, abstention sélective et INV orthographique
+- **Date** : 2026-12-01
+- **Auteur / Lot** : Membre 2 (Abd Elmouhib Souri) / Lot A2
+- **Objectif / hypothèse** : clôturer les dimensions Gold du Lot A2 restées ouvertes après EXP-A2-020 :
+  (1) quantifier les biais par source/registre (presse, affirmations, réseaux sociaux) et par tranche de
+  longueur de texte ; (2) évaluer la calibration probabiliste (ECE, Brier, AUROC) et l'abstention
+  sélective autour du seuil du modèle arabizi livré (`arabizi_ngrams.json`) ; (3) étendre la
+  robustesse INV aux variantes orthographiques arabizi (`P11`–`P13`). **Mesure seulement** : aucune
+  règle, aucun lexique et aucun seuil de `normalize.py` n'est modifié.
+- **Données** (empreintes vérifiées avant calcul, aucun texte affiché) :
+  - `eval_30` (34 affirmations multilingues, SHA-256 `1d0bcfaa…`) ;
+  - dev TSAC lettres arabes (`tsac_arabic_sample_reference.tsv`, 100 textes, SHA-256 `a59f3d27…`) ;
+  - dev TSAC lettres latines (`tsac_latin_sample_reference.tsv`, 86 textes, SHA-256 `1703f003…`) ;
+  - presse arabe standard `UD Arabic-PADT test` (`ar_padt-ud-test.conllu`, 680 phrases) ;
+  - presse/web français `UD French-GSD test` (`fr_gsd-ud-test.conllu`, 416 phrases).
+- **Méthode / configuration** :
+  - pipeline gelé `normalization.normalize` (`detect_language`, `detect_script`) et `arabizi_score`
+    (seuil livré $\tau = 5.0$, probabilité centrée $\sigma(s(x) - \tau)$) ;
+  - intervalles de Wilson à 95 %, règle de décision INV du §5 (`docs/lot-a2_protocole_gold.md`),
+    bootstrap apparié 1 000 tirages, graine `20261122` ;
+  - grille d'abstention fixée avant mesure : $\delta \in \{0.0, 0.5, 1.0, 2.0, 3.0\}$.
+- **Code** : `normalization/gold_bias_calibration.py`, `tests/test_normalization_gold.py` ;
+  commande reproductible : `python -X utf8 -m normalization.gold_bias_calibration`.
+- **Résultats** :
+  - **Biais par source / registre (1 316 textes)** :
+    - `eval_30` ($n = 34$) : exactitude `0.9412`, macro-F1 **`0.9426`** ;
+    - `tsac_latin` ($n = 86$) : exactitude `0.8953`, macro-F1 **`0.8313`** ;
+    - `tsac_arabe` ($n = 100$) : exactitude `0.6400`, macro-F1 **`0.6280`** ;
+    - `ud_padt_test` ($n = 680$) : **`0/680`** fausses alertes `tn` (Wilson 95 % `[0.0000 ; 0.0056]`) ;
+    - `ud_french_gsd_test` ($n = 416$) : **`0/416`** fausses alertes `tn` (Wilson 95 % `[0.0000 ; 0.0091]`).
+  - **Biais par longueur de texte** :
+
+    | Jeu | 1–3 mots (n / acc / rappel tn) | 4–7 mots | 8–15 mots | ≥ 16 mots | Écart max acc ($n \ge 10$) |
+    |---|---|---|---|---|---:|
+    | `tsac_arabe` | `10` / `0.400` / `0.143` | `39` / `0.692` / `0.571` | `25` / `0.480` / `0.316` | `26` / `0.808` / `0.783` | **`0.4077`** |
+    | `tsac_latin` | `45` / `0.889` / `0.914` | `36` / `0.889` / `0.933` | `2` / `1.000` / `1.000` | `3` / `1.000` / `1.000` | **`0.0000`** |
+    | `eval_30` ($n \ge 5$) | `0` / — / — | `14` / `0.857` / `0.714` | `20` / `1.000` / `1.000` | `0` / — / — | `0.1429` |
+
+  - **Calibration et abstention sélective du classifieur arabizi (`tsac_latin`, 80/86 scorés)** :
+    - Calibration : **`ECE = 0.0561`**, **`Brier = 0.0814`**, **`AUROC(tn vs fr) = 0.9381`**,
+      **`AUROC(confiance → juste) = 0.8507`**.
+    - Courbe risque–couverture : $\delta = 0.0$ (couv. `0.930`, abst. `0.070`, exact. sélective `0.9000`,
+      rappel `tn` `0.942`) → $\delta = 2.0$ (couv. `0.884`, exact. sélective `0.9079`, rappel `tn` `0.956`)
+      → **$\delta = 3.0$** (couv. `0.849`, abst. `0.151`, exact. sélective **`0.9452`**, rappel `tn` **`1.000`**).
+  - **Robustesse INV étendue aux variantes orthographiques arabizi (`tsac_latin`)** :
+    - `P11` (échange digrammes `ch ↔ sh`, `ou ↔ u`) : **`4/41` bascules (`0.0976`, Wilson `[0.0386 ; 0.2255]`) → `fragile`** ;
+    - `P12` (chiffres arabizi → lettres latines) : `0/2` (`indéterminé`, effectif insuffisant) ;
+    - `P13` (élisions `l'`, `d'`, `el-`) : `0/0` (`indéterminé`).
+- **Analyse** :
+  - L'audit met en évidence un **fort biais de longueur** en lettres arabes (`rappel tn` de `0.143` sur
+    1–3 mots contre `0.783` au-delà de 16 mots) lié au fonctionnement par lexique de 78 marques, tandis
+    que la spécificité sur la presse reste totale (`0/1 096` fausses alertes sur PADT + GSD).
+  - En lettres latines, le modèle arabizi à n-grammes est stable selon la longueur, bien calibré
+    (`ECE = 0.056`) et permet un gain net de précision sélective par abstention (`0.900 → 0.945`, rappel
+    `tn` `1.000` à $\delta = 3.0$), mais reste vulnérable aux variantes de romanisation non normées (`P11`).
+  - Limite : les jeux TSAC sont des jeux de dev (optimistes) ; la double annotation du test gelé 300
+    textes reste en attente (`EXP-A2-019`).
+- **Décision / suite** : règles et modèle livrés inchangés ; résultats consolidés dans `MODEL_CARD.md`
+  et `docs/report/02b_normalisation_lot-a2.md`, clôturant le périmètre Gold du Lot A2.
 
 ### EXP-E-002 — Gold : robustesse aux paraphrases (INV), biais par sujet/source et calibration du pipeline
 - **Date** : 2026-12-01

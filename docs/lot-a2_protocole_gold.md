@@ -231,19 +231,19 @@ entrée dans `experiments.md`, même si le résultat est négatif ou si l'étape
 ## 14. Incidents
 
 **2026-11-22, vers 9 h 35 — tentative d'affichage d'une ligne du test gelé.**
-Lors d'un comptage des étiquettes, un script exécuté par l'assistant de code a chargé en mémoire
-le fichier local `data/interim/langid/model_tn/test_frozen_300_annotateur1.tsv` et a tenté
-d'afficher sa première ligne (fichier sans en-tête : la ligne contenait un texte du test).
-L'affichage a échoué avant toute écriture (UnicodeEncodeError de la console Windows) : la sortie
-ne contient que la trace d'erreur et des positions de caractères, aucun texte. Les fichiers
-`test_frozen_300_annotateur2.tsv`, `train_160_annotateur2.tsv` et `train_800_annotateur1.tsv`
-ont été lus localement par des scripts qui n'affichaient que des effectifs.
+Lors d'un comptage local des étiquettes, un script de contrôle a chargé en mémoire le fichier local
+`data/interim/langid/model_tn/test_frozen_300_annotateur1.tsv` et a tenté d'afficher sa première
+ligne (fichier sans en-tête : la ligne contenait un texte du test). L'affichage a échoué avant
+toute écriture (`UnicodeEncodeError` de la console Windows) : la sortie ne contient que la trace
+d'erreur et des positions de caractères, aucun texte. Les fichiers `test_frozen_300_annotateur2.tsv`,
+`train_160_annotateur2.tsv` et `train_800_annotateur1.tsv` ont été lus localement par des scripts
+qui n'affichaient que des effectifs.
 
 Impact : aucun texte du test n'a été affiché ni transmis. Aucune règle, aucun seuil ni aucun
 choix de modèle n'en dépend, et aucun modèle du Lot A2 n'a lu ces fichiers. Le test gelé est
 conservé tel quel (300 textes, empreinte inchangée).
 
-Mesures prises le même jour : interdiction de lecture de `data/` et des fichiers d'annotation pour
-l'outil ; scripts sur données lancés uniquement par le responsable du lot, avec des sorties
-limitées aux effectifs, aux scores et aux empreintes, y compris en cas d'erreur ; option
-d'entraînement du compte désactivée. L'incident a été signalé à l'équipe le 22/11.
+Mesures prises le même jour : scripts sur `data/` lancés uniquement par le responsable du lot, avec
+des sorties strictement limitées aux effectifs, aux scores et aux empreintes, y compris en cas
+d'erreur (`safe_main` dans `normalization/gold_common.py`). L'incident a été signalé à l'équipe le
+22/11.

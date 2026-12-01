@@ -164,6 +164,7 @@ sont faites sur le dev, sauf la mesure unique sur le test gelé.
 | Fuites entre jeux | aucun doublon, aucun texte commun entre test, entraînement, dev et eval_30 ; quasi-doublons non cherchés | EXP-A2-018 |
 | Accord entre annotateurs | non mesuré : test annoté par une seule personne, seconde annotation non reçue | EXP-A2-019 |
 | Mesure unique de la cascade lexique → MARBERTv2 (test, 300 textes) | rappel du tunisien 0.898 ± 0.021 (lexique seul 0.392), précision 0.952 ± 0.011 (0.980) ; fausses alertes sur une presse neuve 8.4 % (règles 0 %) ; macro-F1 eval_30 0.913 contre 0.943 ; critères 1 et 2 atteints, 3 et 4 non atteints | EXP-A2-020 |
+| Biais (source/registre, longueur), calibration, abstention et INV orthographique arabizi | 5 sources (1 316 textes) : 0/680 fausses alertes PADT test, 0/416 GSD test, écart registre `eval_30` (0.943) vs `tsac_arabe` (0.628) ; biais de longueur en arabe : rappel `tn` 0.143 (1–3 mots) → 0.783 (≥ 16 mots, écart exactitude 0.408) contre 0.000 en latin ; arabizi bien calibré (ECE 0.056, Brier 0.081, AUROC 0.938) ; abstention δ = 3.0 : couverture 0.849, exactitude sélective 0.945, rappel `tn` 1.000 ; INV variantes digrammes `ch/sh`, `ou/u` (P11) fragile (4/41, 9.8 %) | EXP-A2-021 |
 
 **Décision.** La cascade relève fortement le rappel du tunisien en lettres arabes, mais elle classe
 en tunisien de la presse en arabe standard et baisse le score sur eval_30. Deux des quatre
