@@ -25,6 +25,8 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 
 | ID | Date | Lot | Tâche | Configuration | Métrique principale | Résultat | Décision |
 |----|------|-----|-------|---------------|---------------------|----------|----------|
+| EXP-E-002 | 2026-12-01 | E | Gold : robustesse aux paraphrases (INV), biais par sujet/source et calibration du pipeline | `evaluation/gold_robustness_bias.py` sur `claims_dev.jsonl` (n = 20, FR/AR/TN) et 20 paraphrases sémantiques (`claims_dev_paraphrases.jsonl`, SHA-256 `b791cd9c…`) ; BM25 + NLI Bronze + gabarit ; bootstrap apparié 1 000 tirages, graine 20261201 | taux de bascule verdict, R@5 / MRR / Jaccard@5, ECE, écart max macro-F1 sujet/source | R@5 0.667 → 0.694 (Jaccard@5 0.746), MRR 0.907 → 0.944 ; verdict acc 0.500 → 0.450, **bascule 0.350 (7/20)** ; citations valides 1.000 ; ECE 0.200, Brier 0.248 ; écart max macro-F1 sujet 0.600, source 0.135 | pipeline lexical sensible aux paraphrases (35 % de bascules) ; protocole prêt pour réexécution sur corpus privé Tunifact v2 |
+| EXP-C-017 | 2026-12-01 | C | Silver : reproduction FEVER (Thorne et al., 2018) — retrieval BM25 et NLI 3 classes | `evaluation/fever_benchmark.py` sur `copenlu/fever_gold_evidence` (`valid.jsonl` SHA-256 `5da0ccc0…` ; `test.jsonl` SHA-256 `3f4c9a9c…`, échantillon stratifié équilibré n = 600, 200/classe) ; BM25 vs aléatoire (400 requêtes vérifiables) ; NLI majorité / Bronze / TF-IDF+LR (3 graines 13, 42, 2026) / ablation `claim-only` ; bootstrap apparié 1 000 tirages | Recall@5, MRR (retrieval) ; macro-F1 3 classes, ECE (NLI) | retrieval BM25 **R@5 0.819** (Hit@1 0.662, MRR 0.746) vs aléatoire 0.006 (+0.813, IC95 [0.776 ; 0.851], p < 0.001) ; NLI macro-F1 majorité 0.167, Bronze 0.359, TF-IDF+LR **0.478 ± 0.015** (+0.104 vs Bronze, IC95 [0.051 ; 0.156], p < 0.001), ablation `claim-only` **0.488 ± 0.012** (écart −0.021, p = 0.808) | reproduction FEVER validée ; l'ablation confirme le biais d'hypothèse (Schuster et al., 2019) sur les modèles sac-de-mots et justifie l'encodeur NLI cross-attention (`mDeBERTa-v3`) |
 | EXP-C-016 | 2026-11-22 | C | NLI (Model 2) palier Gold : inversions de polarité (supports ↔ refutes) | prédictions Silver d'EXP-C-011 relues, sans inférence ; protocole écrit avant calcul ; règle : < 20 erreurs = descriptif | erreurs par type (test, n = 56) | inversions : principal 1 / 10 erreurs, zero-shot 1 / 11 (même paire NLI-P010), Bronze 16 / 30 ; erreurs des modèles surtout vers « neutral » (7 / 10, 9 / 11) | aucune conclusion sur un taux (trop peu d'erreurs) ; à rapprocher, qualitativement, d'EXP-D-011 (autre unité) |
 | EXP-D-011 | 2026-11-15 | D | Silver : verdict avec le NLI affiné du Lot C (PR #21) | même système qu'EXP-D-010 (recherche hybride top 5, gabarit A1–A4, Aya Expanse 8B 4 bits, prompt v1, graine 42) ; seul change le NLI : règles Bronze → mDeBERTa-v3 affiné (EXP-C-011) ; configurations et hypothèses fixées avant la mesure (commit 77a98e7) ; bootstrap apparié 10 000 tirages | exactitude / macro-F1 du verdict (test, 21 affirmations) | gabarit : 0.286 / 0.219 → **0.524 / 0.404** (+0.238, IC95 [0.000 ; 0.476], p = 0.031 ; macro-F1 +0.185, p = 0.019), arabe 0.29 → 0.86 ; mais exactitude = majorité (0.524, p = 0.56) ; Aya + indices NLI affiné 0.619 / 0.360 contre 0.714 / 0.408 avec les indices Bronze (H2 rejetée) | le NLI affiné sert au gabarit (repli, démo sans GPU) ; système officiel inchangé : Aya sans indices (EXP-D-010) ; suite (Gold) : inversions de polarité, abstention du gabarit à combiner avec le LLM |
 | EXP-D-021 | 2026-11-27 | D | Incertitude du verdict calculée à partir du NLI | u = 1 − soutien des passages cités au verdict (confiances du NLI affiné, aucun paramètre) ; verdicts enregistrés (dev : EXP-D-018, test : EXP-D-015, graine 42), aucune nouvelle génération ; plan avant mesure (f0b29b5) | AUROC (verdict faux ; faux ou infidèle), Brier, ECE | dev : AUROC **0.96** [0.87 ; 1.00] ; test (descriptif) : 0.82 [0.63 ; 0.96], ECE 0.33 | **adoptée** comme indicateur de classement, non calibré |
@@ -88,6 +90,92 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-B-015 | 2026-11-22 | B | Calibration de l'incertitude du système gelé (test P061–P600 synthétique, 540 textes ; pilote réel P01–P60) | confiance de factualité c_f agrégée comme `predict_text` (définie avant mesure) ; modes règles et parseurs ; ECE 10 intervalles (largeur, effectif), Brier, AUROC, risque-couverture ; Platt et isotonique réglés sur le pilote seulement ; IC graine 20261015, 1000 tirages ; apparié graine 42, 2000 tirages ; abstention à 0.6 / 0.8 fixés à l'avance | ECE, écart confiance − exactitude, Brier, AUROC, AURC ; exactitude sélective | détection (règles) : sous-confiance −0.158 [−0.191 ; −0.126], ECE 0.158, Brier 0.182 (baseline constante 0.169), AUROC 0.681 [0.641 ; 0.718] ; modalité : AUROC 0.655, `certainty` 0.304 (inverse) ; Platt : ECE −0.045 [−0.071 ; −0.011] en règles mais Brier +0.023 [+0.008 ; +0.037] en parseurs ; abstention à 0.6 : 54.6 % d'abstention, exactitude sélective 0.894 | confiance non calibrée (sous-confiante) mais informative ; recalibration sur 47 textes réels non robuste ; aucune intégration dans le système |
 
 ## Entrées
+
+### EXP-E-002 — Gold : robustesse aux paraphrases (INV), biais par sujet/source et calibration du pipeline
+- **Date** : 2026-12-01
+- **Auteur / Lot** : Équipe intégration / Lot E
+- **Objectif / hypothèse** : évaluer bout en bout, de manière reproductible, l'invariance aux
+  paraphrases sémantiques (INV), les écarts de performance par sujet, type de source et écriture,
+  ainsi que la calibration et la validité des citations sur le pipeline complet.
+- **Données** :
+  - `tests/fixtures/rag_llm/claims_dev.jsonl` (20 affirmations multilingues : 11 FR, 4 AR, 5 TN),
+    SHA-256 `35f0948649f895f4ad144ab5f74a34416d3599a3eb83b7dc6348ac987b3d2bba` ;
+  - `tests/fixtures/rag_llm/evidence_dev.jsonl` (15 passages),
+    SHA-256 `73da76972ed1b04263e7f29cb2497d4bd318cea67494483dd021b8e5ce8bf21e` ;
+  - `tests/fixtures/rag_llm/claims_dev_paraphrases.jsonl` (20 paraphrases sémantiques conservant
+    sens, nombres, dates et polarité, annotées par sujet et type de source),
+    SHA-256 `b791cd9c19b652abe38163c956c60f1d7bce079abd5a465c5d1715de8ec9ba34`.
+- **Méthode / configuration** : normalisation A2 → recherche BM25 top 5 → NLI Bronze → verdict par
+  gabarit ; bootstrap apparié 1 000 tirages (graine 20261201) ; écarts de sous-groupes avec seuil
+  d'interprétabilité $n \ge 3$ ; métriques communes d'`evaluation/metrics.py`.
+- **Code** : `evaluation/gold_robustness_bias.py`, `evaluation/metrics.py`,
+  `tests/test_evaluation.py` ; commande : `python -X utf8 -m evaluation.gold_robustness_bias`.
+- **Résultats** :
+  - **Invariance aux paraphrases (INV)** : retrieval R@5 `0.667 → 0.694`, MRR `0.907 → 0.944`,
+    Jaccard@5 `0.746` ; verdict exactitude `0.500 → 0.450` (Δ `−0.050`, IC95 `[−0.250 ; +0.150]`),
+    macro-F1 `0.375 → 0.341`, **taux de bascule = `0.350` (7/20)** ; par langue : FR `0.364` (4/11),
+    AR `0.500` (2/4), TN `0.200` (1/5).
+  - **Abstention, citations et calibration** : citations valides `1.000` ; abstention justifiée
+    `1.000` (original et paraphrases) ; précision sélective `0.667 → 0.778` (couverture `0.600 → 0.450`) ;
+    ECE `0.200`, Brier `0.248`.
+  - **Biais par sous-groupe** : par sujet ($n \ge 3$) services publics `0.822`, économie `0.400`,
+    éducation `0.222` (écart max macro-F1 `0.600`) ; par type de source presse institutionnelle `0.389`
+    vs réseaux sociaux `0.254` (écart `0.135`) ; par écriture latin `0.500` vs arabe `0.167` et
+    arabizi `0.167` (écart `0.333`).
+- **Analyse** : même sur un corpus contrôlé où BM25 retrouve bien les passages (Hit@5 `0.944`), le
+  remplacement par des synonymes provoque 35 % de bascules de verdict en raison de la dépendance du
+  NLI lexical au recouvrement exact de radicaux. Les citations restent 100 % valides, mais la confiance
+  du gabarit reste mal calibrée (ECE `0.200`). Limite : jeu de développement de taille modeste
+  ($n = 20$) ; le script est réutilisable directement sur un corpus privé (`--claims`, `--evidence`,
+  `--paraphrases`).
+- **Décision / suite** : protocole d'audit INV + biais + calibration intégré au tableau de bord
+  Streamlit (`evaluation/dashboard/app.py`) et testé en CI.
+
+### EXP-C-017 — Silver : reproduction FEVER (Thorne et al., NAACL 2018) — retrieval BM25 et NLI 3 classes
+- **Date** : 2026-12-01
+- **Auteur / Lot** : Lot C / Lot E
+- **Objectif / hypothèse** : reproduire un benchmark de référence public en anglais (**FEVER**,
+  exigence Silver du cahier des charges) avec les composants du dépôt (BM25, NLI lexical Bronze,
+  baseline supervisée TF-IDF + régression logistique sur 3 graines) et vérifier par ablation
+  `claim-only` le biais d'hypothèse classique de FEVER (Schuster et al., 2019).
+- **Données** : splits publics `copenlu/fever_gold_evidence` stockés hors dépôt dans `data/raw/fever/` :
+  - `valid.jsonl` (15 935 exemples ; SHA-256 `5da0ccc0ccf77f974611de13f8aac6f78c6bba6293912835099eb6029baa85d9`)
+    utilisé pour l'apprentissage supervisé stratifié (3 000 exemples / graine, 1 000 par classe) ;
+  - `test.jsonl` (16 039 exemples ; SHA-256 `3f4c9a9c6919f9a08af2ad2bcb9cc2be77a656169d93ff69a68fbd750c677b9e`),
+    échantillon de test stratifié équilibré $n = 600$ (200 `supports`, 200 `refutes`, 200 `neutral`,
+    graine fixe 42), dont 400 requêtes vérifiables évaluées sur un pool de 599 passages uniques.
+- **Méthode / configuration** :
+  - retrieval : `rag_llm.retrieval.bm25.BM25Index` (top 5) contre baseline aléatoire, bootstrap
+    apparié 1 000 tirages ;
+  - NLI 3 classes : majorité, NLI Bronze (`models.nli.bronze.predict`), TF-IDF (mots 1–2 + caractères
+    3–5) + régression logistique (`C=1.5`) sur 3 graines (`13, 42, 2026`) et ablation `claim-only` ;
+    bootstrap apparié 1 000 tirages. Option `--with-encoder` disponible pour évaluer `mDeBERTa-v3-xnli`.
+- **Code** : `evaluation/fever_benchmark.py`, `tests/test_evaluation.py` ;
+  commande : `python -X utf8 -m evaluation.fever_benchmark`.
+- **Résultats** :
+  - **Retrieval BM25 ($n = 400$, 599 passages)** : Recall@5 **`0.819`**, Hit@1 **`0.662`**, Hit@5
+    **`0.848`**, MRR **`0.746`** vs baseline aléatoire Recall@5 `0.006`, MRR `0.004`
+    (écart R@5 `+0.813`, IC95 `[0.776 ; 0.851]`, $p < 0{,}001$).
+  - **NLI 3 classes ($n = 600$)** :
+
+    | Système | Macro-F1 | Exactitude | ECE | Brier |
+    |---|---:|---:|---:|---:|
+    | Classe majoritaire | 0.167 | 0.333 | — | — |
+    | NLI Bronze lexical (`models.nli.bronze`) | 0.359 | 0.420 | — | — |
+    | Ablation `claim-only` (TF-IDF + LR, 3 graines) | 0.488 ± 0.012 | 0.488 ± 0.010 | 0.096 | 0.247 |
+    | TF-IDF + LR (`claim + evidence`, 3 graines) | 0.478 ± 0.015 | 0.480 ± 0.015 | 0.065 | 0.235 |
+
+  - Bootstrap apparié (graine 13) : TF-IDF+LR vs Bronze `+0.104` (IC95 `[0.051 ; 0.156]`, $p < 0{,}001$) ;
+    `claim + evidence` vs `claim-only` `−0.021` (IC95 `[−0.066 ; +0.025]`, $p = 0{,}808$).
+- **Analyse** : BM25 retrouve efficacement les passages pertinents sur Wikipédia anglais (R@5 `0.819`).
+  En revanche, pour la classification NLI 3 classes, un modèle sac-de-mots concaténant `claim` et
+  `evidence` ne dépasse pas l'ablation `claim-only` (`0.478` vs `0.488`) : il exploite surtout les
+  artefacts lexicaux de l'affirmation (biais d'hypothèse documenté par Schuster et al., EMNLP 2019)
+  sans modéliser la contradiction entre prémisse et hypothèse. Ce résultat reproduit un constat majeur
+  de la littérature FEVER et motive empiriquement le choix d'un encodeur cross-attention (`mDeBERTa-v3`
+  fine-tuné) dans le pipeline NewsCheck TN.
+- **Décision / suite** : exigence FEVER du palier Silver couverte et reproductible ; exécution optionnelle
+  avec `--with-encoder` sur GPU pour chiffrer `mDeBERTa-v3-xnli` sur le même échantillon.
 
 ### EXP-B-015 — Calibration de l'incertitude du système gelé
 - **Date** : 2026-11-22
