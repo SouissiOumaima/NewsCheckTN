@@ -94,7 +94,7 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-A2-016 | 2026-11-22 | A2 | Gold : robustesse INV de l'identification de langue (dev, 10 perturbations à sens conservé) | protocole pré-inscrit (`f0bb4d0`) ; règles (`detect_language`), alphabet seul, fastText lid.176 ; graine 20261122 ; Wilson 95 % ; règle : indéterminé si n < 30, robuste si borne haute ≤ 0.05, fragile si borne basse > 0.02 | taux de bascule de la langue par perturbation et par écriture | règles : 1 bascule sur 1 314 (P3 latin 1/86) ; robuste 12 couples sur 15, indéterminé 3 (P6 arabe n = 39, P1 latin n = 60, P3 latin) ; alphabet seul fragile à P8 arabe (35/100) ; fastText fragile sur 5 perturbations latines ; idempotence et cohérence 0 échec | mesure seulement, aucune règle modifiée ; attendu « P2 fragile » non confirmé ; dev déjà vu (optimiste) |
 | EXP-A2-017 | 2026-11-22 | A2 | Gold : baseline externe fastText lid.176 contre les règles (dev) | lid.176.bin (SHA-256 `7e69ec54…`), top-1 ; ar, arz → ar ; fr → fr ; autre → erreur ; bootstrap apparié 1 000 tirages, graine 20261122 | macro-F1 de la langue | arabe : règles 0.628 vs fastText 0.185 (+0.443 [+0.364 ; +0.522]) ; latin : 0.831 vs 0.250 (+0.581 [+0.473 ; +0.703]) ; rappel tn de fastText 0 ; `t` étiquetés arz : 2/77 et 0/70 | fastText ne voit pas le tunisien ; règles conservées ; baseline rapportée aussi dans EXP-A2-016 |
 | EXP-A2-018 | 2026-11-22 | A2 | Gold : audit des fuites entre jeux par empreintes | 5 jeux vérifiés par SHA-256 (test 300, entraînement 800, dev arabe 100, dev latin 100, eval_30 34) ; empreinte brute et normalisée ; 10 paires | doublons internes ; textes partagés par paire | 0 doublon interne ; 0 recouvrement dans les 10 paires (brut et normalisé) ; 0 texte du test à retirer | précondition 2 de la mesure unique remplie ; test gelé conservé tel quel ; quasi-doublons non cherchés |
-| EXP-A2-019 | 2026-11-22 | A2 | Gold : accord entre annotateurs sur le test gelé | règle §8 du protocole Gold fixée avant (`f0bb4d0`) et avenant 2 ; annotation sans assistance ; contrôle `gold_agreement reference` | kappa de Cohen (test 300, textes communs 160) | accord humain non mesuré : seconde annotation non reçue ; test annoté par l'annotateur 1 seul (255 `t`, 45 `a`, SHA-256 `b30e7cd3…`) ; constance intra-annotateur 10/10 (pas un kappa) | référence `annotateur1_seul` ; EXP-A2-020 indicatif ; suite : seconde annotation, kappa, adjudication |
+| EXP-A2-019 | 2026-11-22 (complété 2026-12-01) | A2 | Gold : accord entre annotateurs sur le test gelé (300) et communs (160) | règle §8 du protocole Gold (`f0bb4d0`) ; `normalization/gold_agreement.py` ; 3 annotateurs indépendants (Mouhib, Oumaima, Hadil) sur test 300 et 2 (Mouhib, Oumaima) sur communs 160 ; bootstrap 1 000 tirages, graine 20261122 | kappa de Cohen (paires) et Fleiss (3 annotateurs) ; accord brut | test 300 : **Oumaima–Hadil κ 0.784** `[0.713 ; 0.852]` (`90.0 %`, hors `x` **0.818**), Mouhib–Hadil κ 0.419 (hors `x` **0.668**, `91.5 %`), Mouhib–Oumaima κ 0.372 (hors `x` 0.507, `84.7 %`) ; **Fleiss (3 ann.) κ 0.538** (hors `x` **0.685**, unanimité 73.7 %, majorité ≥ 2/3 **97.0 %**) ; communs 160 : κ 0.443 (hors `x` 0.533) | guide validé entre annotatrices (`0.784`) ; écart avec ann. 1 lié à l'absence de `x` (0 vs 32/42) ; EXP-A2-020 reste indicatif (mesuré avant réception des 2e/3e annotations) |
 | EXP-A2-020 | 2026-11-22 | A2 | Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé | configuration figée d'EXP-A2-015 (lr 2e-5, 4 époques, seuil 0.30), 800 textes, graines 1 à 3 ; inférence locale ; empreintes figées avant la mesure (`f4dd17e`) ; IC bootstrap 1 000 tirages par graine | rappel et précision `tn` (test, 255 `t` + 45 `a`) ; fausses alertes sur une presse neuve ; macro-F1 eval_30 | rappel 0.898 ± 0.021 vs 0.392 (lexique seul) ; précision 0.952 ± 0.011 vs 0.980 ; presse 8.4 % (règles 0 %) ; eval_30 0.913 vs 0.943 ; critères 1 et 2 atteints, 3 et 4 non atteints | indicatif (un seul annotateur) ; cascade NON intégrée à `normalize.py` ; suite : négatifs de presse à l'entraînement, seuil sur un dev de presse distinct |
 
 ## Entrées
@@ -154,8 +154,8 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   - En lettres latines, le modèle arabizi à n-grammes est stable selon la longueur, bien calibré
     (`ECE = 0.056`) et permet un gain net de précision sélective par abstention (`0.900 → 0.945`, rappel
     `tn` `1.000` à $\delta = 3.0$), mais reste vulnérable aux variantes de romanisation non normées (`P11`).
-  - Limite : les jeux TSAC sont des jeux de dev (optimistes) ; la double annotation du test gelé 300
-    textes reste en attente (`EXP-A2-019`).
+  - Limite : les jeux TSAC sont des jeux de dev (optimistes) ; l'accord humain sur le test gelé de
+    300 textes a été complété le 2026-12-01 à 3 annotateurs (`EXP-A2-019`).
 - **Décision / suite** : règles et modèle livrés inchangés ; résultats consolidés dans `MODEL_CARD.md`
   et `docs/report/02b_normalisation_lot-a2.md`, clôturant le périmètre Gold du Lot A2.
 
@@ -335,40 +335,54 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
   annotation, kappa et adjudication ; toute nouvelle mesure sur ce test sera déclarée comme
   2e passage.
 
-### EXP-A2-019 — Gold : accord entre annotateurs sur le test gelé (non mesuré)
-- **Date** : 2026-11-22
-- **Auteur / Lot** : Membre 2 / Lot A2
-- **Objectif / hypothèse** : mesurer l'accord entre deux annotateurs indépendants sur le test gelé
+### EXP-A2-019 — Gold : accord entre annotateurs sur le test gelé (mesuré à 3 annotateurs le 2026-12-01)
+- **Date** : 2026-11-22 (complété le 2026-12-01 après réception des annotations indépendantes d'Oumaima et Hadil)
+- **Auteur / Lot** : Membre 2 / Lot A2 (avec annotations indépendantes d'Oumaima et Hadil)
+- **Objectif / hypothèse** : mesurer l'accord entre annotateurs humains indépendants sur le test gelé
   (300) et sur les 160 textes communs de l'entraînement (§8 du protocole Gold). Règle fixée avant
-  (`f0bb4d0`, 2026-11-22 10:36, puis avenant 2 `f3bfe6a`) : si la seconde annotation n'est pas
-  complète au moment de la mesure, la référence est l'annotateur 1 seul, la mention est « accord
-  humain non mesuré » et le résultat d'EXP-A2-020 est indicatif.
-- **Données** :
-  - test gelé : 300 textes (liste ordonnée `a579a57d…`), annotés par l'annotateur 1 seul, sans
-    assistance : aucune proposition de LLM (colonne `llm_label` vide 300/300) ; 255 `t`, 45 `a`,
-    0 `f`, 0 `x` ; référence gelée en lecture seule à 11 h 23, SHA-256
-    `b30e7cd3324ded9b8114ed233b1dfd465c19736e23cb510a88fc97668cc62149` ;
-  - 160 textes communs : seconde annotation demandée à l'équipe le 2026-11-22, non reçue.
-- **Méthode / configuration** : `normalization/gold_agreement.py` (`595217d`) prêt (kappa de Cohen
-  avec IC bootstrap, matrice, lignes en désaccord) mais sans objet faute de seconde annotation ;
-  seule la commande `reference` a été lancée (300 lignes, même liste ordonnée, aucune « ? ») ;
-  contrôle de constance : les 10 premières lignes du test ont été annotées deux fois par
-  l'annotateur 1 (Bloc-notes, puis outil d'annotation).
-- **Code** : `python -X utf8 -m normalization.gold_agreement reference --fichier <référence>`.
+  (`f0bb4d0`, 2026-11-22 10:36, puis avenant 2 `f3bfe6a`) : à la date initiale d'EXP-A2-020
+  (2026-11-22), la référence était l'annotateur 1 seul (EXP-A2-020 reste donc qualifié d'indicatif).
+- **Données** (empreintes vérifiées par `normalization/gold_agreement.py`, alignement exact des textes,
+  aucune étiquette `?`) :
+  - test gelé (300 textes, liste ordonnée `a579a57d…`) :
+    - Annotateur 1 (Mouhib) : `255 t`, `45 a`, `0 x` — SHA-256 `b30e7cd3324ded9b8114ed233b1dfd465c19736e23cb510a88fc97668cc62149` ;
+    - Annotatrice 2 (Oumaima) : `205 t`, `63 a`, `32 x` — SHA-256 `1a1149bbbe900b246ed8f78341544624dd97be3c270637500822b7dc74ceab40` ;
+    - Annotatrice 3 (Hadil) : `216 t`, `42 a`, `42 x` — SHA-256 `f40c60d8897cba4658465c1012c396ae9f64e178eed115525251d5fdc073b252` ;
+  - textes communs d'entraînement (160 textes, lignes 1–160 de `train_800`, liste `5b4f40b9…`) :
+    - Annotateur 1 (Mouhib, 800 textes) : SHA-256 `58fa29d477b8906ae55d6303e3d69b5e105ddd1e04490387b4f8549596b4cd1e` ;
+    - Annotatrice 2 (Oumaima, 160 textes) : `114 t`, `35 a`, `11 x` — SHA-256 `0b49fa6825f673458a1bb4108d5a33239b1e9feea4418c60481e70b652a04ffc`.
+- **Méthode / configuration** : `normalization/gold_agreement.py` (`load_pair`, `agreement`, kappa de
+  Cohen, IC percentile bootstrap 95 %, 1 000 tirages, graine `20261122`) sur chaque paire, plus
+  kappa de Fleiss à 3 annotateurs sur les 300 textes du test, avec décomposition complète (3 classes
+  `t/a/x`) et binaire hors `x` (`t` vs `a`).
 - **Résultats** :
-  - accord humain **non mesuré** : aucun kappa n'est rapporté, ni pour le test ni pour les 160
-    textes communs ;
-  - constance intra-annotateur : 10/10 étiquettes identiques (Wilson [0.72 ; 1.00]) ; ce n'est pas
-    un accord entre annotateurs ;
-  - référence contrôlée : 300 lignes, 255 `t`, 45 `a`, SHA-256 `b30e7cd3…`.
-- **Analyse** : la référence repose sur une seule personne, qui a aussi annoté l'entraînement et
-  écrit le lexique ; sur des textes du même type, l'accord entre annotateurs en lettres arabes était
-  de 0.65 (kappa, EXP-A2-007) : une seconde annotation pourrait changer une part non négligeable des
-  étiquettes. La constance sur 10 textes ne mesure que la stabilité d'une même personne.
-- **Décision / suite** : règle du §8 et avenant 2 appliqués : référence `annotateur1_seul`,
-  EXP-A2-020 indicatif. Suite : seconde annotation des 160 textes communs et des 300 textes du
-  test, sans voir les étiquettes de l'annotateur 1 ; kappa, adjudication ; une nouvelle mesure
-  sur la référence adjugée serait un 2e passage déclaré.
+  - **Test gelé (300 textes)** :
+
+    | Paire / groupe | κ (3 classes `t/a/x`) | IC 95 % | Accord brut | κ hors `x` (`t` vs `a`) | Accord hors `x` |
+    |---|---:|---|---:|---:|---:|
+    | Oumaima vs Hadil | **0.7843** | `[0.7126 ; 0.8515]` | 0.9000 (270/300) | **0.8179** (n = 255) | 0.9451 (241/255) |
+    | Mouhib vs Hadil | 0.4187 | `[0.3107 ; 0.5162]` | 0.7867 (236/300) | **0.6681** (n = 258) | 0.9147 (236/258) |
+    | Mouhib vs Oumaima | 0.3723 | `[0.2677 ; 0.4637]` | 0.7567 (227/300) | 0.5068 (n = 268) | 0.8470 (227/268) |
+    | **3 annotateurs (Fleiss)** | **0.5376** | — | unanimité 221/300 (0.7367) ; majorité ≥ 2/3 291/300 (0.9700) | **0.6849** (n = 255) | 0.9111 |
+
+    - Distribution majorité ≥ 2/3 : `218 t`, `44 a`, `29 x`, `9` égalités (3 avis différents).
+    - Matrices (3 classes) : Oumaima→Hadil `{a->a: 40, a->t: 12, a->x: 11, t->a: 2, t->t: 201, t->x: 2, x->t: 3, x->x: 29}` ; Mouhib→Hadil `{a->a: 28, a->t: 8, a->x: 9, t->a: 14, t->t: 208, t->x: 33}` ; Mouhib→Oumaima `{a->a: 30, a->t: 8, a->x: 7, t->a: 33, t->t: 197, t->x: 25}`.
+  - **Textes communs d'entraînement (160 textes, Mouhib vs Oumaima)** :
+    - 3 classes : κ **0.4426** `[0.2998 ; 0.5812]`, accord brut `0.7812` (125/160, 35 désaccords), matrice `{a->a: 21, a->t: 10, a->x: 3, t->a: 14, t->t: 104, t->x: 8}` ;
+    - hors `x` ($n = 149$) : κ **0.5334** `[0.3648 ; 0.6877]`, accord brut `0.8389` (125/149).
+  - *Archive du 2026-11-22 (avant réception)* : constance intra-annotateur 10/10 sur l'annotateur 1 seul.
+- **Analyse** :
+  - L'accord entre les deux annotatrices indépendantes (Oumaima et Hadil) est **substantiel à fort**
+    ($\kappa = 0.7843$, et `0.8179` hors `x`, `90 %` d'accord brut), ce qui valide la clarté opérationnelle
+    du guide `docs/lot-a2_guide_annotation.md`.
+  - L'écart avec l'annotateur 1 ($\kappa = 0.3723$ / `0.4187` en 3 classes) s'explique principalement
+    par le non-usage de la classe `x` par l'annotateur 1 (`0` cas vs `32` chez Oumaima et `42` chez
+    Hadil) : dès qu'on restreint aux cas décidés (`t` vs `a`), l'accord Mouhib–Hadil remonte à
+    `0.6681` (`91.5 %`) et le Fleiss à 3 annotateurs atteint **`0.6849`** (`91.1 %`).
+- **Décision / suite** : accord humain du Gold **mesuré et documenté** (3 annotateurs sur 300 textes
+  + 2 annotateurs sur 160 communs) ; `EXP-A2-020`, exécuté le 2026-11-22 sur `annotateur1_seul`, reste
+  qualifié d'indicatif sans relance non déclarée du test gelé. Suite possible (Platinum) : adjudication
+  des 9 égalités / cas `x` et réévaluation déclarée en 2e passage.
 
 ### EXP-A2-018 — Gold : audit des fuites entre jeux, par empreintes
 - **Date** : 2026-11-22
