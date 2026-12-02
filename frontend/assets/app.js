@@ -13,20 +13,20 @@
  */
 const NC = (() => {
   const PAGES = [
-    { id: "accueil", href: "index.html", icon: "✦", label: "Vérifier un texte",
-      desc: "Coller un texte et obtenir un verdict cité pour chaque affirmation." },
-    { id: "a1", href: "lot-a1.html", icon: "🗂️", label: "A1 · Données",
-      desc: "Le corpus de preuves utilisé par l'API : sources et passages." },
-    { id: "a2", href: "lot-a2.html", icon: "🔤", label: "A2 · Normalisation",
+    { id: "accueil", href: "index.html", icon: "✦", label: "Vérifier",
+      desc: "Coller un texte et obtenir un verdict sourcé pour chaque affirmation." },
+    { id: "a1", href: "lot-a1.html", icon: "🗂️", label: "Sources",
+      desc: "Les articles de vérification sur lesquels s'appuient les verdicts." },
+    { id: "a2", href: "lot-a2.html", icon: "🔤", label: "Langue",
       desc: "Nettoyage du texte, langue et écriture (arabe, latin, arabizi)." },
-    { id: "b", href: "lot-b.html", icon: "🧩", label: "B · Affirmations",
-      desc: "Extraction des affirmations vérifiables, sujet-prédicat-objet, modalité." },
-    { id: "c", href: "lot-c.html", icon: "🧠", label: "C · Modèles et NLI",
-      desc: "Position d'un passage face à une affirmation : soutient, contredit, neutre." },
-    { id: "d", href: "lot-d.html", icon: "🔎", label: "D · Preuves et verdict",
-      desc: "Recherche des passages, verdict cité ou abstention." },
-    { id: "evaluation", href: "evaluation.html", icon: "📊", label: "Évaluation",
-      desc: "Les résultats de tous les lots, par langue et par expérience." },
+    { id: "b", href: "lot-b.html", icon: "🧩", label: "Affirmations",
+      desc: "Repérer les affirmations vérifiables d'un texte : sujet, prédicat, objet, modalité." },
+    { id: "c", href: "lot-c.html", icon: "🧠", label: "Modèles",
+      desc: "Détection des affirmations et position d'une preuve : soutient, contredit, neutre." },
+    { id: "d", href: "lot-d.html", icon: "🔎", label: "Preuves",
+      desc: "Recherche des passages et verdict sourcé, ou abstention." },
+    { id: "evaluation", href: "evaluation.html", icon: "📊", label: "Performances",
+      desc: "Les résultats des modèles, par langue et par expérience." },
   ];
   const LABELS = {
     vrai: "Vrai", faux: "Faux", trompeur: "Trompeur", preuves_insuffisantes: "Preuves insuffisantes",
@@ -51,7 +51,7 @@ const NC = (() => {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
     } catch {
-      throw new Error(`L'API ne répond pas à ${apiBase()}. Lance-la depuis la racine du dépôt : uvicorn api.main:app --reload`);
+      throw new Error(`Le service ne répond pas (${apiBase()}). Réessaie dans un instant.`);
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -93,8 +93,8 @@ const NC = (() => {
     el.className = "nc-header";
     el.innerHTML = `<div class="in">
         <a class="nc-brand" href="index.html"><span class="logo" aria-hidden="true">✓</span><span>NewsCheck <span class="tn">TN</span></span></a>
-        <nav class="nc-nav" aria-label="Pages de la plateforme">${nav}</nav>
-        <div class="nc-api" id="nc-api"><span class="dot"></span><span id="nc-api-txt">API…</span><button type="button" id="nc-api-edit">changer</button></div>
+        <nav class="nc-nav" aria-label="Navigation principale">${nav}</nav>
+        <div class="nc-api" id="nc-api"><span class="dot"></span><span id="nc-api-txt">Connexion…</span><button type="button" id="nc-api-edit" title="Adresse du service" aria-label="Régler l'adresse du service">⚙</button></div>
       </div>
       <form class="nc-settings" id="nc-settings" hidden>
         <label class="field" style="flex:1 1 260px">Adresse de l'API<input type="url" id="nc-api-url"></label>
@@ -123,16 +123,16 @@ const NC = (() => {
     box.className = "nc-api";
     try {
       const h = await api("/health");
-      box.classList.add("ok"); label.textContent = `API ${h.version || ""} connectée`;
+      box.classList.add("ok"); label.textContent = "Service en ligne";
     } catch {
-      box.classList.add("ko"); label.textContent = "API non joignable";
+      box.classList.add("ko"); label.textContent = "Service indisponible";
     }
   }
 
   function footer() {
     const f = document.createElement("footer");
     f.className = "nc-footer";
-    f.innerHTML = `NewsCheck TN · projet NLP ESPRIM · pages servies par l'API sur <code>/app/</code> ; chaque lot complète sa page (voir <code>frontend/README.md</code>).`;
+    f.innerHTML = `NewsCheck TN · vérification des faits en français, arabe et tunisien`;
     document.body.append(f);
   }
 

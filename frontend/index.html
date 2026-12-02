@@ -10,7 +10,7 @@
 <body>
   <main class="page">
     <div class="page-head">
-      <div class="eyebrow">Plateforme · pipeline complet</div>
+      <div class="eyebrow">Vérification des faits</div>
       <h1>Vérifier un texte</h1>
       <p class="lede">Colle un article, une publication ou une déclaration (français, arabe standard ou tunisien). Le système en extrait les affirmations vérifiables, cherche des preuves et rend pour chacune un verdict cité, ou s'abstient quand les preuves manquent.</p>
     </div>
@@ -35,22 +35,22 @@
     </section>
 
     <section>
-      <h2>Explorer la plateforme</h2>
-      <p class="sub">Chaque lot a sa page : on peut y tester sa brique seule.</p>
+      <h2>Les outils</h2>
+      <p class="sub">Chaque étape de la vérification peut aussi être testée seule.</p>
       <div class="tiles" id="tiles"></div>
     </section>
 
     <section>
-      <h2>Ce que fait la chaîne</h2>
+      <h2>Comment ça marche</h2>
       <div class="table-wrap">
         <table class="t">
-          <thead><tr><th>Étape</th><th>Lot</th><th>Route</th><th>Ce qu'elle produit</th></tr></thead>
+          <thead><tr><th>Étape</th><th>Ce qu'elle produit</th></tr></thead>
           <tbody>
-            <tr><td>Normalisation et langue</td><td>A2</td><td><code>/normalize</code></td><td>texte nettoyé, langue (fr, ar, tn), écriture</td></tr>
-            <tr><td>Extraction des affirmations</td><td>B + C</td><td><code>/extract</code></td><td>affirmations vérifiables, sujet-prédicat-objet, modalité</td></tr>
-            <tr><td>Recherche de preuves</td><td>D</td><td><code>/retrieve</code></td><td>passages du corpus les plus pertinents</td></tr>
-            <tr><td>Position des preuves (NLI)</td><td>C</td><td><code>/nli</code></td><td>soutient, contredit ou neutre</td></tr>
-            <tr><td>Verdict</td><td>D</td><td><code>/verdict</code></td><td>vrai, faux, trompeur ou abstention, avec citations</td></tr>
+            <tr><td>Normalisation et langue</td><td>texte nettoyé, langue (français, arabe, tunisien), écriture</td></tr>
+            <tr><td>Extraction des affirmations</td><td>affirmations vérifiables, sujet-prédicat-objet, modalité</td></tr>
+            <tr><td>Recherche de preuves</td><td>passages les plus pertinents parmi les sources</td></tr>
+            <tr><td>Position des preuves</td><td>soutient, contredit ou neutre</td></tr>
+            <tr><td>Verdict</td><td>vrai, faux, trompeur ou abstention, avec citations</td></tr>
           </tbody>
         </table>
       </div>
@@ -92,7 +92,7 @@
         out.insertAdjacentHTML("afterbegin", `<section class="card"><h2>Texte normalisé</h2><p>${NC.text(detail.normalized.text)}</p><p class="sub">Langue détectée : ${NC.esc(detail.normalized.lang)} · écriture : ${NC.esc(detail.normalized.script)}</p></section>`);
         out.insertAdjacentHTML("afterbegin", `<p class="notice">Recherche : ${NC.esc(detail.engines.retrieval)} · NLI : ${NC.esc(detail.engines.nli.backend || detail.engines.nli.status)} · ${detail.candidates} candidat(s), ${detail.retained} retenu(s) · total ${NC.fmt(detail.timings_ms.total, 1)} ms.</p>`);
         if (verdicts.length && verdicts.every((v) => v.abstained)) {
-          out.insertAdjacentHTML("afterbegin", `<p class="notice">Toutes les affirmations sont en abstention. Vérifiez la pertinence des preuves, le moteur NLI actif et les éventuels replis affichés : voir la page « D · Preuves et verdict ».</p>`);
+          out.insertAdjacentHTML("afterbegin", `<p class="notice">Toutes les affirmations sont en abstention. Vérifiez la pertinence des preuves, le moteur NLI actif et les éventuels replis affichés : voir la page « Preuves ».</p>`);
         }
       } catch (ex) {
         err.hidden = false; err.textContent = ex.message;

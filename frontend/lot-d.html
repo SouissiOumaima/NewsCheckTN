@@ -10,16 +10,16 @@
 <body>
   <main class="page">
     <div class="page-head">
-      <div class="eyebrow">Lot D · recherche de preuves et verdict</div>
+      <div class="eyebrow">Preuves</div>
       <h1>Preuves et verdict</h1>
-      <p class="lede">Pour une affirmation, le Lot D cherche les passages qui en parlent dans le corpus de preuves (BM25, ou recherche hybride), récupère la position de chacun (soutient, contredit, neutre) puis rend un verdict cité, ou s'abstient quand les preuves ne suffisent pas.</p>
+      <p class="lede">Pour une affirmation, le système cherche les passages qui en parlent parmi les sources (recherche lexicale ou hybride), détermine la position de chacun (soutient, contredit, neutre) puis rend un verdict cité, ou s'abstient quand les preuves ne suffisent pas.</p>
     </div>
 
     <form class="card" id="form">
       <label class="field">Affirmation à vérifier
         <textarea id="claim" dir="auto" style="min-height:80px" required></textarea>
       </label>
-      <div class="examples">Exemples (jeu de développement fictif) :
+      <div class="examples">Exemples :
         <button type="button" class="chip" data-ex="0">chômage (FR)</button>
         <button type="button" class="chip" data-ex="1">pain (AR)</button>
         <button type="button" class="chip" data-ex="2">sans preuve</button>
@@ -33,8 +33,8 @@
         </label>
         <label class="field">Position des preuves (NLI)
           <select id="nli">
-            <option value="lot-c">moteur actif du Lot C</option>
-            <option value="regles">règles du Lot D</option>
+            <option value="lot-c">modèle NLI (par défaut)</option>
+            <option value="regles">règles simples</option>
           </select>
         </label>
         <button class="btn" type="submit" id="go">Vérifier</button>
@@ -55,10 +55,9 @@
     </section>
 
     <section class="card">
-      <h2>Mesures du Lot D</h2>
-      <p>Le modèle officiel actuel du Lot D est <strong>Falcon-H1-3B avec sortie JSON imposée</strong> (EXP-D-015), exécuté localement avec Ollama. Aya Expanse 8B (EXP-D-010) reste une référence historique.</p>
-      <p class="sub">Le score de Falcon provient d'un second passage sur le même test et est considéré comme optimiste. La présence d'une citation ne garantit pas sa pertinence ; le modèle peut produire un verdict au lieu de s'abstenir. Le modèle réellement utilisé et les éventuels replis sont affichés avec chaque résultat.</p>
-      <p class="sub" style="margin:0">Jeux d'évaluation : jeu de développement fictif et jeu réel Tunifact (articles du Lot A1). Journal : <code>experiments.md</code>, notamment EXP-D-010 et EXP-D-015 après intégration de la PR #33. Les fichiers de résultats sont dans le <a href="evaluation.html">tableau de bord d'évaluation</a>.</p>
+      <h2>À propos du verdict</h2>
+      <p>Le verdict est rédigé par <strong>Falcon-H1-3B</strong>, exécuté localement, à partir des passages retrouvés. Le modèle réellement utilisé et les éventuels replis sont affichés avec chaque résultat.</p>
+      <p class="sub" style="margin:0">Comme tout système automatique, il peut se tromper : une citation ne garantit pas à elle seule que le passage est pertinent. Les résultats détaillés sont dans la page <a href="evaluation.html">Performances</a>.</p>
     </section>
   </main>
 
