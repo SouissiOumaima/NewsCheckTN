@@ -72,3 +72,38 @@ Le checkpoint de référence API est `seed42`, fixé avant lecture des résultat
 du test. Model 1 est entraîné en `raw` et l'API lui transmet les phrases brutes
 correspondantes. La version normalisée reste utilisée pour les modules A2/B,
 retrieval et NLI.
+
+
+## Audit Gold descriptif du 02/12 (EXP-C-018)
+
+Ne pas réentraîner les modèles ni choisir un seuil à partir des résultats.
+Les entrées sont les trois exports privés déjà fournis au Lot B le 21/11.
+Les commandes utilisent des chemins locaux à remplacer, sans transmettre les textes.
+
+```powershell
+python -m models.evaluation.audit_model1_gold `
+  --dataset <corpus-prive.jsonl> --split <split-prive.json> `
+  --predictions <seed42.csv> <seed123.csv> <seed2026.csv> `
+  --probabilities <probabilites-seed42.csv> `
+  --output evaluation/results/model1_gold/audit.json
+```
+
+Si les probabilités n'ont pas été conservées, le rejeu suivant travaille sur
+CPU, force le mode hors réseau et exige la reproduction des argmax archivés :
+
+```powershell
+python -m models.evaluation.export_model1_probabilities `
+  --dataset <corpus-prive.jsonl> --split <split-prive.json> `
+  --checkpoint <checkpoint-seed42> --expected <seed42.csv> `
+  --output evaluation/results/model1_gold/probabilities_seed42.csv
+```
+
+Les scripts refusent d'écraser leur sortie. Aucun texte n'est écrit dans ces
+exports ; les sorties restent privées et ignorées par Git. Le manifeste
+conserve les empreintes, versions et 120 argmax identiques. Le rejeu du 02/12
+utilise torch 2.14.1+cpu, texte brut, 256 tokens ; son temps d'inférence seul
+ne mesure ni le chargement, ni la latence de l'API, ni le temps d'entraînement.
+
+```powershell
+python -m pytest tests/test_model1_gold_audit.py -q
+```

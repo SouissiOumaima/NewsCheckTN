@@ -1,5 +1,8 @@
 # Model 1 — Détection d'affirmations vérifiables
 
+Audit Gold consolidé : [résultats et limites](report/04_model1_audit_gold.md),
+EXP-C-018. Ce rapport ne présente pas de paraphrases humaines comme mesurées.
+
 ## 1. Rôle dans NewsCheck TN
 
 Model 1 est le premier filtre du pipeline. Il décide si une phrase contient une
@@ -25,7 +28,7 @@ reste une affirmation. Une question, un souhait ou une hypothèse est `AUTRE`.
 
 Le script [`data/prepare_claim_detection_dataset.py`](../data/prepare_claim_detection_dataset.py)
 convertit le fichier Excel annoté en
-[`data/processed/claim_detection_600.jsonl`](../data/processed/claim_detection_600.jsonl).
+un JSONL privé `claim_detection_600.jsonl` (non publié).
 
 Chaque ligne conserve la traçabilité :
 
@@ -46,7 +49,13 @@ traçabilité, aux résultats par langue et à l'analyse d'erreurs.
 
 ### Taille et répartition
 
-Le corpus contient 600 phrases originales :
+Le corpus contient 600 phrases annotées. Les 540 textes P061–P600 sont
+synthétiques (ChatGPT), puis annotés par Achref ; dates, version et consignes
+précises de génération non retrouvées. La provenance des 60 premiers textes
+reste à documenter. Le test contient 112 textes synthétiques sur 120 ; aucun
+accord humain indépendant n'est établi pour l'ensemble des labels Model 1.
+
+Répartition des labels conservés :
 
 | Label | Nombre | Part |
 | --- | ---: | ---: |
