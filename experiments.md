@@ -25,6 +25,7 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 
 | ID | Date | Lot | Tâche | Configuration | Métrique principale | Résultat | Décision |
 |----|------|-----|-------|---------------|---------------------|----------|----------|
+| EXP-C-018 | 2026-12-02 | C | Gold Model 1 : audit descriptif langue/script, erreurs, confiance et filtre existant | exports figés 42/123/2026 ; 120 IDs historiques ; rejeu probabilités seed42 hors réseau, argmax identiques ; bootstrap groupe/reste 1000, graine 20261202 | macro-F1, écarts, ECE10, Brier multiclasses, AUROC, précision/rappel du filtre | global 0.7357 ± 0.0317 ; arabizi 0.4900 ± 0.0273 (28) ; seed42 ECE 0.0660, AUROC 0.8589 ; filtre seuil existant 0.5 : précision 0.8769, rappel 0.9048 | aucun modèle/seuil changé ; réanalyse post hoc ; paraphrases humaines et biais sujet/source non mesurés |
 | EXP-A2-021 | 2026-12-01 | A2 | Gold : biais par source/registre et longueur, calibration arabizi, abstention sélective et INV orthographique | `normalization/gold_bias_calibration.py` (système gelé `normalize.py`) ; 5 sources (1 316 textes : eval_30 34, TSAC AR 100, TSAC latin 86, UD PADT test 680, UD FR-GSD test 416) ; tranches 1–3 / 4–7 / 8–15 / ≥ 16 mots ; marges δ ∈ {0, 0.5, 1, 2, 3} ; perturbations P11–P13 ; Wilson 95 %, bootstrap 1 000 tirages, graine 20261122 | macro-F1 / fausses alertes par source ; écart exactitude par longueur ; ECE / Brier / AUROC ; précision sélective ; taux de bascule P11–P13 | presse 0/680 (PADT) et 0/416 (GSD) ; biais longueur AR écart **0.408** (rappel tn 0.143 sur 1–3 mots → 0.783 sur ≥ 16 mots) vs latin 0.000 ; arabizi **ECE 0.056**, Brier 0.081, AUROC 0.938 ; abstention δ = 3.0 : couv. 0.849, exact. sélective **0.945**, rappel tn **1.000** ; P11 (`ch/sh`, `ou/u`) **4/41 (9.8 %, fragile)** | mesure seulement (règles inchangées) ; clôt les audits biais, calibration et abstention du Gold Lot A2 ; suite : variantes digrammes arabizi |
 | EXP-E-002 | 2026-12-01 | E | Gold : robustesse aux paraphrases (INV), biais par sujet/source et calibration du pipeline | `evaluation/gold_robustness_bias.py` sur `claims_dev.jsonl` (n = 20, FR/AR/TN) et 20 paraphrases sémantiques (`claims_dev_paraphrases.jsonl`, SHA-256 `b791cd9c…`) ; BM25 + NLI Bronze + gabarit ; bootstrap apparié 1 000 tirages, graine 20261201 | taux de bascule verdict, R@5 / MRR / Jaccard@5, ECE, écart max macro-F1 sujet/source | R@5 0.667 → 0.694 (Jaccard@5 0.746), MRR 0.907 → 0.944 ; verdict acc 0.500 → 0.450, **bascule 0.350 (7/20)** ; citations valides 1.000 ; ECE 0.200, Brier 0.248 ; écart max macro-F1 sujet 0.600, source 0.135 | pipeline lexical sensible aux paraphrases (35 % de bascules) ; protocole prêt pour réexécution sur corpus privé Tunifact v2 |
 | EXP-C-017 | 2026-12-01 | C | Silver : reproduction FEVER (Thorne et al., 2018) — retrieval BM25 et NLI 3 classes | `evaluation/fever_benchmark.py` sur `copenlu/fever_gold_evidence` (`valid.jsonl` SHA-256 `5da0ccc0…` ; `test.jsonl` SHA-256 `3f4c9a9c…`, échantillon stratifié équilibré n = 600, 200/classe) ; BM25 vs aléatoire (400 requêtes vérifiables) ; NLI majorité / Bronze / TF-IDF+LR (3 graines 13, 42, 2026) / ablation `claim-only` ; bootstrap apparié 1 000 tirages | Recall@5, MRR (retrieval) ; macro-F1 3 classes, ECE (NLI) | retrieval BM25 **R@5 0.819** (Hit@1 0.662, MRR 0.746) vs aléatoire 0.006 (+0.813, IC95 [0.776 ; 0.851], p < 0.001) ; NLI macro-F1 majorité 0.167, Bronze 0.359, TF-IDF+LR **0.478 ± 0.015** (+0.104 vs Bronze, IC95 [0.051 ; 0.156], p < 0.001), ablation `claim-only` **0.488 ± 0.012** (écart −0.021, p = 0.808) | reproduction FEVER validée ; l'ablation confirme le biais d'hypothèse (Schuster et al., 2019) sur les modèles sac-de-mots et justifie l'encodeur NLI cross-attention (`mDeBERTa-v3`) |
@@ -98,6 +99,49 @@ Numérotation : `EXP-A1-001`, `EXP-A2-001`, `EXP-B-001`, `EXP-C-001`, `EXP-D-001
 | EXP-A2-020 | 2026-11-22 | A2 | Gold : mesure unique de la cascade lexique → MARBERTv2 sur le test gelé | configuration figée d'EXP-A2-015 (lr 2e-5, 4 époques, seuil 0.30), 800 textes, graines 1 à 3 ; inférence locale ; empreintes figées avant la mesure (`f4dd17e`) ; IC bootstrap 1 000 tirages par graine | rappel et précision `tn` (test, 255 `t` + 45 `a`) ; fausses alertes sur une presse neuve ; macro-F1 eval_30 | rappel 0.898 ± 0.021 vs 0.392 (lexique seul) ; précision 0.952 ± 0.011 vs 0.980 ; presse 8.4 % (règles 0 %) ; eval_30 0.913 vs 0.943 ; critères 1 et 2 atteints, 3 et 4 non atteints | indicatif (un seul annotateur) ; cascade NON intégrée à `normalize.py` ; suite : négatifs de presse à l'entraînement, seuil sur un dev de presse distinct |
 
 ## Entrées
+
+### EXP-C-018 — Gold Model 1 : audit descriptif des sorties figées
+- **Date / responsable** : 2026-12-02, Achref (Lot C, Model 1).
+- **Périmètre** : analyse post hoc des résultats connus ; protocole de réanalyse
+  `docs/lot-c_model1_protocole_gold.md`, commit 7889dff. Pas une première mesure
+  sur un nouveau test, pas de réglage ni de réentraînement.
+- **Entrées** : corpus privé 600 textes, exports privés des 3 seeds du 21/11,
+  split 120 IDs ; 112 textes du test proviennent de P061–P600 synthétiques,
+  produits avec ChatGPT puis annotés par Achref. Provenance et absence d'accord
+  indépendant à conserver ; pas de correspondance supposée avec les labels A1.
+- **Code** : `models/evaluation/audit_model1_gold.py`,
+  `models/evaluation/export_model1_probabilities.py` ; commandes dans
+  `docs/model1_reproducibility.md` ; sorties détaillées dans evaluation/results,
+  non versionnées ; agrégats sans IDs/textes dans docs/report/model1_gold_aggregates.json.
+- **Langues/scripts (macro-F1, moyenne ± écart-type sur 3 seeds)** : FR
+  0.9148 ± 0.0000 (26), AR 0.6882 ± 0.0185 (30), TN 0.6863 ± 0.0567 (64) ;
+  TN lettres arabes 0.8330 ± 0.1115 (18), arabizi 0.4900 ± 0.0273 (28),
+  mixte 0.7077 ± 0.1006 (18). Global 0.7357 ± 0.0317, scores historiques reproduits.
+- **Écarts exploratoires seed42** : arabizi − reste −0.244 [−0.383 ; −0.093],
+  TN − reste −0.170 [−0.351 ; +0.049]. Bootstrap stratifié groupe/reste,
+  1000 tirages, graine 20261202, sans correction de multiplicité ; pas de
+  conclusion causale sur un biais de langue.
+- **Erreurs** : 30 IDs distincts (25 erreurs seed42 + 5 seed2026), TN22/AR6/FR2.
+  Catégories mécaniques proposées avec assistance IA : 13 confusions d'OPINION,
+  8 hypothèses, 4 affirmations non reconnues, 2 souhaits, 1 question, 2 autres.
+  Ne pas présenter ces catégories comme une validation humaine indépendante.
+- **Confiance seed42 (120)** : probabilités recalculées sur CPU hors réseau,
+  120 argmax identiques aux exports historiques, aucun apprentissage ; exactitude
+  0.7917, confiance moyenne 0.8294, ECE10 0.0660, Brier multiclasses (somme)
+  0.2726, AUROC décisions correctes 0.8589. Valeurs descriptives sans IC,
+  aucune calibration apprise et aucune garantie probabiliste.
+- **Filtre existant P(AFFIRMATION) ≥ 0.5** : 65 retenues contre 73 argmax
+  AFFIRMATION ; précision 0.8769 contre 0.8219, rappel 0.9048 contre 0.9524.
+  Trois affirmations gold perdues parmi les huit rejets supplémentaires.
+  Aucun seuil changé. Ce rejet n'est pas une abstention du verdict final.
+- **Question de recherche** : la comparaison binaire règles/Model 1 en tunisien
+  est traitée dans EXP-B-013 (60 TN, XLM-R 0.816 ± 0.030 contre Lot B 0.707),
+  distincte des scores à trois classes ci-dessus.
+- **Limites / décision** : pas de jeu de paraphrases humaines disponible
+  (confirmé par Achref le 02/12) : non mesuré ; biais par sujet/source éditoriale
+  non mesurés faute de métadonnées. Publier l'audit avec ces limites, sans
+  déclarer tous les critères Gold satisfaits. Pas de modification du système.
+
 
 ### EXP-A2-021 — Gold : biais par source/registre et longueur, calibration arabizi, abstention sélective et INV orthographique
 - **Date** : 2026-12-01

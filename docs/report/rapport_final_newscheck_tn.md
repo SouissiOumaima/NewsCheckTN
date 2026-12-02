@@ -72,7 +72,7 @@ Le Lot A1 structure deux jeux principaux documentés par des Data Cards versionn
 
 | Jeu de données | Effectif | Structure / classes | Partitions & contrôles |
 |---|---:|---|---|
-| **Corpus A1 — Détection d'affirmations** | 600 phrases | `AFFIRMATION` (127), `OPINION` (203), `AUTRE` (270) dans la version humaine finale ; 316 / 93 / 191 dans le split Model 1 (`claim_detection_multiclass_600_seed42.json`) | 480 train+val / 120 test gelé ; double annotation sur 100 textes ($\kappa$ initial `0.3481`, 31 désaccords arbitrés) |
+| **Corpus Model 1 — Détection d’affirmations** | 600 phrases, dont 540 synthétiques P061–P600 (ChatGPT, annotées par Achref) | AFFIRMATION 316, OPINION 93, AUTRE 191 ; provenance des 60 autres à compléter | 480 train+val / 120 test gelé (112 synthétiques) ; le kappa A1 ne valide pas ces labels sans correspondance établie |
 | **Corpus NLI V6 (paires affirmation–preuve)** | 300 paires | `supports` (152), `refutes` (84), `neutral` (64) | Split par article (`nli_v3_by_article_seed42.json`) : 174 train, 33 val, 56 test, 37 brouillons exclus |
 | **Jeu de test RAG / Verdicts (Tunifact v1)** | 21 affirmations, 84 passages | `vrai`, `faux`, `trompeur`, `preuves_insuffisantes` (9 FR, 7 AR, 5 TN) | Gel SHA-256 (`data/splits/lot_d_tunifact_v1.json`), 6 articles réservés hors entraînement NLI |
 | **Jeu de dev RAG / Verdicts** | 20 affirmations (+ 10 hors sujet Gold) | 11 FR, 4 AR, 5 TN + 15 passages (`tests/fixtures/rag_llm/`) | Utilisé exclusivement pour la mise au point (prompt, abstention, INV `EXP-E-002`) |
@@ -142,6 +142,15 @@ Le Lot B (`linguistic_analysis/`) extrait les propositions vérifiables, leurs t
 | **XLM-R + LoRA (3 graines, Silver)** | **`0.7357 ± 0.0317`** | **`0.9148 ± 0.0000`** | **`0.6882 ± 0.0185`** | **`0.6863 ± 0.0567`** |
 
 L'ablation `raw` vs texte normalisé (`EXP-C-007`) favorise le texte brut (`0.7108` vs `0.6671`, $p = 0.188$), justifiant l'inférence Model 1 sur `raw_text` dans l'API. Sur `120` exemples, l'écart apparié `seed42` contre TF-IDF (`+0.0673`, IC95 `[−0.0468 ; +0.1860]`, $p = 0.254$) reste non significatif statistiquement, ce qui reflète la taille modeste du test.
+
+**Audit Gold Model 1 (EXP-C-018, descriptif).** L'arabizi reste faible :
+macro-F1 0,4900 ± 0,0273 (n=28, trois seeds). Pour seed42, OPINION a F1=0,500
+et rappel=0,421. Le rejeu hors réseau reproduit 120 argmax archivés : ECE10=0,0660,
+AUROC des décisions correctes=0,8589 ; le modèle n'est pas déclaré calibré.
+Le filtre existant à 0,5 conserve 65 phrases (précision AFFIRMATION=0,8769,
+rappel=0,9048). Aucun seuil ni modèle changé. Paraphrases humaines et biais
+par sujet/source éditoriale non mesurés. Détails et limites :
+[audit Model 1](04_model1_audit_gold.md).
 
 ### 4.2 Model 2 : Inférence en langage naturel (NLI — `supports / refutes / neutral`)
 
