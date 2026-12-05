@@ -38,7 +38,20 @@ def number(value, low, high=math.inf):
 
 def interval(values):
     values = sorted(values)
-    return [values[int(0.025 * len(values))], values[int(0.975 * len(values))]]
+    return [
+        values[int(0.025 * len(values))],
+        values[min(int(0.975 * len(values)), len(values) - 1)],
+    ]
+
+
+def study_order(row):
+    try:
+        order = int(row["order"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Colonne order absente ou invalide") from exc
+    if order < 1:
+        raise ValueError("Ordre strictement positif requis")
+    return order
 
 
 def binary_metrics(errors, uncertainty):
@@ -179,7 +192,7 @@ def study_summary(schedule, observations, references, repetitions=1000):
     expected = {}
     for row in schedule:
         key = (nonempty(row, "participant_id"), nonempty(row, "case_id"))
-        order = int(row["order"])
+        order = study_order(row)
         if key in expected or row["condition"] not in {"manual", "assisted"} or order < 1:
             raise ValueError("Planning invalide")
         expected[key] = (order, row["condition"])
@@ -209,7 +222,7 @@ def study_summary(schedule, observations, references, repetitions=1000):
         if (
             key in seen
             or key not in expected
-            or expected[key] != (int(row["order"]), row["condition"])
+            or expected[key] != (study_order(row), row["condition"])
         ):
             raise ValueError("Observation dupliquée ou hors planning")
         seen.add(key)
@@ -217,7 +230,16 @@ def study_summary(schedule, observations, references, repetitions=1000):
         if seconds == 0:
             raise ValueError("Durée positive requise")
         cell = cells.setdefault((key[0], row["condition"]), [])
-        cell.append((seconds, int(verdict(row["prediction"]) != ref[key[1]])))
+        status = row.get("status", "completed")
+        if status == "not_completed":
+            if row.get("prediction", "").strip():
+                raise ValueError("Cas non terminé avec un verdict : incohérence")
+            error = 1
+        elif status == "completed":
+            error = int(verdict(row["prediction"]) != ref[key[1]])
+        else:
+            raise ValueError("Statut d'observation invalide")
+        cell.append((seconds, error, int(status == "not_completed")))
     if seen != set(expected):
         raise ValueError("Étude incomplète : ne pas ignorer les observations manquantes")
     differences, raw = [], {"manual": [], "assisted": []}
@@ -249,6 +271,7 @@ def study_summary(schedule, observations, references, repetitions=1000):
             c: {
                 "mean_seconds": statistics.mean(x[0] for x in items),
                 "error_rate": statistics.mean(x[1] for x in items),
+                "n_not_completed": sum(x[2] for x in items),
             }
             for c, items in raw.items()
         },
@@ -260,6 +283,8 @@ def study_summary(schedule, observations, references, repetitions=1000):
         "limitations": [
             "pas de preuve de non-infériorité",
             "petit échantillon : pilote exploratoire",
+            "bootstrap par participant : variance entre cas non rééchantillonnée",
+            "cas non terminés comptés comme échecs de tâche, pas comme verdicts faux",
         ],
     }
 

@@ -81,7 +81,7 @@ Information préalable, participation volontaire, IDs pseudonymes ; pas de noms
 ni d'e-mails dans les résultats versionnés. Valider le dispositif avec l'encadrante.
 
 Deux conditions : `manual` (recherche habituelle) et `assisted` (mêmes moyens
-plus NewsCheck). Même limite de temps, même matériel, même définition du départ
+plus NewsCheck). Même budget indicatif de temps, même matériel, même définition du départ
 et de la fin ; cas d'entraînement séparés, résultat de référence caché. Les humains
 peuvent utiliser NewsCheck seulement dans la condition assistée ; aucune autre IA
 ne réalise leur décision ou leur annotation.
@@ -103,6 +103,12 @@ CSV de référence séparé, caché aux participants : `case_id,reference`.
 CSV des observations : colonnes du planning plus `seconds,prediction`.
 Le coordinateur saisit le temps réellement observé, pas une estimation a posteriori.
 Ce temps est le temps humain total, pas uniquement la latence de l'API.
+Complément proposé avant les séances : budget indicatif de 4 minutes, sans arrêt
+automatique ; le temps mesuré continue après dépassement. Un participant peut
+déclarer `not_completed` sans verdict : compter un échec de tâche et rapporter
+son nombre séparément, sans le confondre avec un verdict factuellement faux.
+Les CSV sans colonne status gardent le comportement historique `completed`.
+Ce complément doit être accepté avant la séance, pas sélectionné après les résultats.
 Le script contrôle que le fichier correspond exactement au planning complet,
 sans répétition d'un cas pour une même personne ; les sessions incomplètes ne
 sont pas analysées silencieusement comme une étude complète.
@@ -113,6 +119,11 @@ Bootstrap par participant des différences, 1 000 tirages, graine 20261205.
 Pas de conclusion « temps gagné » si l'IC recouvre zéro ; pas de conclusion
 « pas plus d'erreurs » sur la seule absence de significativité. Rapporter les
 compromis. Les moyens bruts entre conditions seuls ne prouvent pas la causalité.
+Le bootstrap par participant ne rééchantillonne pas les cas : il ignore leur
+variabilité. Avec 4 participants, ses IC restent très fragiles, même s'ils sont étroits.
+
+Kit de passation : [guide pratique](lot-e_etude_utilite_guide.md) et outil local
+`evaluation/study_ui/index.html`. Les tests fictifs ne sont pas une étude humaine.
 
 Noter langue/sujet/source dans un fichier de métadonnées privé pour contrôler
 la diversité et décrire les exclusions avant la session. Ne pas prétendre que

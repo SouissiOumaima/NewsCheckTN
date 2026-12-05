@@ -1,6 +1,6 @@
 # Lot E — dossier de préparation Platinum
 
-Achref Chabene — 05/12/2026. **Préparation technique ; validation Platinum non acquise.**
+Achref (Lot E) — 05/12/2026. **Préparation technique ; validation Platinum non acquise.**
 
 ## Contribution disponible
 
@@ -18,6 +18,11 @@ l'API, les modèles ou l'affichage de confiance :
 
 Les tests utilisent exclusivement des cas fictifs. Ils vérifient le logiciel,
 pas l'utilité de NewsCheck ni la fiabilité de Falcon.
+Le kit local de passation chronomètre les cas et exporte les décisions personnelles
+sans afficher les références. Il n'inclut aucun participant ni cas réel par défaut.
+Les observations non terminées explicites sont comptées comme échecs de tâche,
+séparément des verdicts faux. Une observation absente n'est pas supprimée silencieusement.
+Le bootstrap par participant ignore la variance entre cas et reste fragile avec 4 personnes.
 
 ## Registre des preuves à compléter
 
