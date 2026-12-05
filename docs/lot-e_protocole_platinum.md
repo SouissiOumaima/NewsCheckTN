@@ -62,7 +62,7 @@ Bootstrap apparié par article des différences calibré − brut (1 000 tirages
 graine 20261205), en conservant ensemble les affirmations d'un même article.
 Les IC sur petit effectif restent fragiles. Le Brier est le critère principal :
 avec un seul article test, aucun IC n'est estimé et aucune adoption n'est établie.
-une éventuelle adoption nécessite une amélioration dont l'IC95 est entièrement
+Une éventuelle adoption nécessite une amélioration dont l'IC95 est entièrement
 négatif, revue du diagramme de fiabilité et accord du Lot D/équipe.
 Sinon conserver l'indicateur non calibré et rapporter le résultat négatif.
 Ne pas déclarer la calibration garantie pour chaque langue ou sous-groupe.
