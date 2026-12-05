@@ -21,8 +21,14 @@ fact-checker ni un modèle de véracité : une affirmation fausse peut être
 
 ## Données
 
-`data/processed/claim_detection_600.jsonl` contient 600 phrases d'origine
-annotées pour le Model 1 : 316 `AFFIRMATION`, 93 `OPINION`, 191 `AUTRE`.
+Le corpus privé `claim_detection_600.jsonl` contient 600 phrases annotées pour
+le Model 1 : 316 `AFFIRMATION`, 93 `OPINION`, 191 `AUTRE`. P061–P600 (540 textes)
+sont synthétiques, générés avec ChatGPT puis annotés par Achref. La version,
+les dates et les consignes précises de génération n'ont pas été retrouvées.
+La provenance des 60 premiers textes reste à documenter séparément ; le mot
+« original » dans les métadonnées ne prouve pas une origine éditoriale.
+Le test contient 112 textes synthétiques sur 120. Aucun kappa indépendant
+du corpus A1 ne doit être attribué à ces 600 labels sans correspondance établie.
 Le jeu de test est figé à 120 exemples dans
 `data/splits/claim_detection_multiclass_600_seed42.json`. Pour chaque seed,
 les 480 exemples restants sont séparés en 408 entraînement et 72 validation.
@@ -50,6 +56,25 @@ Résultats XLM-R par langue, moyenne ± écart-type sur trois seeds : FR
 0,9148 ± 0,0000 ; AR 0,6882 ± 0,0185 ; TN 0,6863 ± 0,0567. Le bootstrap apparié
 seed42 contre TF-IDF donne +0,0673 [−0,0468 ; 0,1860], p = 0,254 : l'amélioration
 observée n'est pas statistiquement significative sur 120 exemples.
+
+## Audit Gold descriptif (EXP-C-018, 02/12/2026)
+
+- Tunisien par écriture, moyenne ± écart-type sur trois seeds : lettres arabes
+  0,8330 ± 0,1115 (n=18), arabizi 0,4900 ± 0,0273 (n=28), mixte 0,7077 ± 0,1006 (n=18).
+- Seed 42 : OPINION F1=0,500, rappel=0,421 ; registre privé de 30 erreurs distinctes
+  (25 seed 42 + 5 seed 2026), catégories mécaniques proposées avec assistance IA,
+  pas une adjudication humaine indépendante.
+- Probabilités seed 42 rejouées hors réseau, 120 argmax historiques identiques :
+  exactitude 0,7917, confiance moyenne 0,8294, ECE10 0,0660, Brier multiclasses
+  (somme) 0,2726, AUROC des décisions correctes 0,8589. **Non calibré** ; descriptif
+  sur un test déjà connu, pas une nouvelle validation indépendante.
+- Filtre existant P(AFFIRMATION)≥0,5 : 65/120 retenues ; précision 0,8769,
+  rappel 0,9048. Trois affirmations de référence perdues par rapport à l'argmax seul.
+  Aucun seuil changé ; rejeter une phrase ne constitue pas un verdict d'abstention.
+- Paraphrases humaines, biais par sujet et source éditoriale : **non mesurés**.
+
+Méthode, cinq dimensions de limites et tableaux :
+[audit détaillé](../../docs/report/04_model1_audit_gold.md).
 
 ## Utilisation prévue
 

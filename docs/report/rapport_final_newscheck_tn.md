@@ -60,7 +60,7 @@ API FastAPI (/check/detail, /verdict/detail, /health), interface web & tableau d
 Conformément au cahier des charges, le projet adresse les trois questions de recherche suivantes :
 - **QR1** : *La détection d'affirmations par dépendances et modalité rivalise-t-elle avec un encodeur fine-tuné en tunisien ?* (traitée dans `EXP-B-013`).
 - **QR2** : *Contraindre le LLM aux preuves retrouvées supprime-t-il les preuves inventées, et à quel coût en abstention ?* (traitée dans `EXP-D-009`, `EXP-D-010`, `EXP-D-015`, `EXP-D-016`, `EXP-D-018`).
-- **QR3** : *Le NLI multilingue transfère-t-il vers des paires affirmation tunisienne / preuve française ?* (protocole formalisé dans `EXP-C-012`, analyse des verrous de données dans le rapport Gold A1).
+- **QR3** : *Le NLI multilingue transfère-t-il vers des paires affirmation tunisienne / preuve française ?* (`EXP-C-012` : mesure sur un nouveau jeu humain rapportée dans la PR #54, encore non fusionnée ; limites et provenance distinguées des anciens jeux IA).
 
 ---
 
@@ -72,7 +72,7 @@ Le Lot A1 structure deux jeux principaux documentés par des Data Cards versionn
 
 | Jeu de données | Effectif | Structure / classes | Partitions & contrôles |
 |---|---:|---|---|
-| **Corpus A1 — Détection d'affirmations** | 600 phrases | `AFFIRMATION` (127), `OPINION` (203), `AUTRE` (270) dans la version humaine finale ; 316 / 93 / 191 dans le split Model 1 (`claim_detection_multiclass_600_seed42.json`) | 480 train+val / 120 test gelé ; double annotation sur 100 textes ($\kappa$ initial `0.3481`, 31 désaccords arbitrés) |
+| **Corpus Model 1 — Détection d’affirmations** | 600 phrases, dont 540 synthétiques P061–P600 (ChatGPT, annotées par Achref) | AFFIRMATION 316, OPINION 93, AUTRE 191 ; provenance des 60 autres à compléter | 480 train+val / 120 test gelé (112 synthétiques) ; le kappa A1 ne valide pas ces labels sans correspondance établie |
 | **Corpus NLI V6 (paires affirmation–preuve)** | 300 paires | `supports` (152), `refutes` (84), `neutral` (64) | Split par article (`nli_v3_by_article_seed42.json`) : 174 train, 33 val, 56 test, 37 brouillons exclus |
 | **Jeu de test RAG / Verdicts (Tunifact v1)** | 21 affirmations, 84 passages | `vrai`, `faux`, `trompeur`, `preuves_insuffisantes` (9 FR, 7 AR, 5 TN) | Gel SHA-256 (`data/splits/lot_d_tunifact_v1.json`), 6 articles réservés hors entraînement NLI |
 | **Jeu de dev RAG / Verdicts** | 20 affirmations (+ 10 hors sujet Gold) | 11 FR, 4 AR, 5 TN + 15 passages (`tests/fixtures/rag_llm/`) | Utilisé exclusivement pour la mise au point (prompt, abstention, INV `EXP-E-002`) |
@@ -143,6 +143,15 @@ Le Lot B (`linguistic_analysis/`) extrait les propositions vérifiables, leurs t
 
 L'ablation `raw` vs texte normalisé (`EXP-C-007`) favorise le texte brut (`0.7108` vs `0.6671`, $p = 0.188$), justifiant l'inférence Model 1 sur `raw_text` dans l'API. Sur `120` exemples, l'écart apparié `seed42` contre TF-IDF (`+0.0673`, IC95 `[−0.0468 ; +0.1860]`, $p = 0.254$) reste non significatif statistiquement, ce qui reflète la taille modeste du test.
 
+**Audit Gold Model 1 (EXP-C-018, descriptif).** L'arabizi reste faible :
+macro-F1 0,4900 ± 0,0273 (n=28, trois seeds). Pour seed42, OPINION a F1=0,500
+et rappel=0,421. Le rejeu hors réseau reproduit 120 argmax archivés : ECE10=0,0660,
+AUROC des décisions correctes=0,8589 ; le modèle n'est pas déclaré calibré.
+Le filtre existant à 0,5 conserve 65 phrases (précision AFFIRMATION=0,8769,
+rappel=0,9048). Aucun seuil ni modèle changé. Paraphrases humaines et biais
+par sujet/source éditoriale non mesurés. Détails et limites :
+[audit Model 1](04_model1_audit_gold.md).
+
 ### 4.2 Model 2 : Inférence en langage naturel (NLI — `supports / refutes / neutral`)
 
 Évalué sur le test gelé NLI v3 (`n = 56` paires : `25` FR, `31` AR, `0` TN, découpé strictement par article), le modèle multilingue `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` est affiné sur les `174` paires d'entraînement (`lr = 1e-5`, époque 1 sélectionnée sur `val`, 3 graines `42, 123, 2026`, `EXP-C-011`) :
@@ -156,10 +165,32 @@ L'ablation `raw` vs texte normalisé (`EXP-C-007`) favorise le texte brut (`0.71
 | **`mDeBERTa-v3-xnli` affiné (Silver, `EXP-C-011`)** | **`0.809 ± 0.000`** `[0.689 ; 0.905]` | **`0.745`** | **`0.841`** | **`1 / 10` erreurs** |
 
 **Enseignements Gold du NLI (`EXP-C-014` à `C-016`) :**
+- Le checkpoint principal reste la graine 42 d'EXP-C-011, moteur `NLI_BACKEND=fine-tuned`. Les trois graines donnent les mêmes prédictions sur les 56 paires du test v3 ; cela ne constitue pas trois tests indépendants.
 - L'ablation démontre le rôle décisif du transfert XNLI (`0.809` vs `0.427` sans pré-entraînement NLI sur 174 paires). Le gain de l'affinage sur le zero-shot reste toutefois non significatif (`+0.011`, IC95 `[−0.052 ; +0.071]`, $p = 0.40$).
 - **Polarité (`EXP-C-016`)** : contrairement au NLI Bronze dont plus de la moitié des erreurs sont des inversions graves (`16/30`), les modèles neuronaux se trompent majoritairement vers la classe prudente `neutral` (`7/10` erreurs pour le modèle affiné, une seule inversion `NLI-P010`).
 - **Biais par langue, source et sujet (`EXP-C-014`)** : aucun écart significatif établi (FR `0.760` vs AR `0.871`, écart `−0.111` `[−0.311 ; +0.090]` ; `tunifact.org` `0.833` sur 48 paires vs `nawaat.org` `0.750` sur 8 paires ; catégories thématiques confondues avec deux articles concentrant `25/56` paires).
 - **Seuil d'abstention (`EXP-C-015`)** : sélectionné uniquement sur `val` (`33` paires), aucun seuil $\tau > 0$ ne dépasse la marge de décision (`+0.03`), conduisant à conserver $\tau = 0$.
+
+**Transfert tunisien (`EXP-C-012`, résultats rapportés par Wiem dans la
+[PR #54](https://github.com/SouissiOumaima/NewsCheckTN/pull/54), encore brouillon
+et non fusionnée à la vérification du 05/12).** Les anciens jeux générés par IA
+restent hors évaluation. Wiem indique un accord d'équipe du 01/12 pour un
+nouveau jeu écrit humainement et vérifié par une autre personne ; une seule
+mesure est rapportée, sans nouvelle exécution par le Lot E.
+
+- Lettres arabes, n=46 : écart apparié de macro-F1 réécriture − original de
+  −0,059 [−0,194 ; +0,064] pour l'affiné et +0,003 [−0,149 ; +0,154] pour le
+  zero-shot. **Perte non établie, pas preuve d'équivalence ni de transfert garanti.**
+- Arabizi, n=40 : perte rapportée de −0,291 pour l'affiné, établie selon le
+  protocole de #54. Les effectifs réduits et la sélection des paires limitent la portée.
+- Le contrôle `tag_lang` à 47,8 % signalé par Wiem doit être cité séparément de
+  la performance NLI ; ce n'est pas un score de véracité.
+- **Paraphrases NLI (`EXP-C-013`) : non mesurées.** Ces résultats du Model 2 ne
+  comblent pas l'absence de paraphrases humaines du Model 1 dans EXP-C-018.
+
+La provenance humaine déclarée de ce nouveau jeu ne constitue pas une
+autorisation des transmissions externes décrites dans #54 ; les décisions
+collectives correspondantes restent distinctes de la revue du code et des résultats.
 
 ### 4.3 Reproduction publique sur FEVER (`EXP-C-017`)
 
@@ -252,19 +283,19 @@ Le module `evaluation/gold_robustness_bias.py` exécute un audit reproductible c
 
 1. **QR1 (Dépendances/modalité vs encodeur fine-tuné en tunisien)** : Sur le jeu commun (`EXP-B-013`), les règles linguistiques rivalisent avec TF-IDF et XLM-R + LoRA sur l'ensemble global (`0.803` vs `0.851 ± 0.015`, écart non établi), mais décrochent significativement sur le **tunisien en lettres arabes** (`−0.365 ± 0.032`, établi sur les 3 graines). Un pipeline hybride combinant extraction linguistique interprétable et encodeur multilingue est donc pertinent.
 2. **QR2 (LLM contraint : suppression des preuves inventées et coût en abstention)** : Contraindre le LLM par le contexte et un vérificateur de schéma supprime **100 % des identifiants de citations invalides** (`0` citation hors contexte dans `EXP-D-010` et `EXP-D-015`). En revanche, la contrainte ne suffit pas à éliminer les **faits inventés dans le texte explicatif** (`6/21` dans `EXP-D-016`, fidélité `10/21`), et le coût en abstention dépend fortement du modèle : `Aya 8B` ne s'abstient jamais (`0.00` d'abstention justifiée), tandis que `Falcon-H1-3B/7B` atteint `1.00` d'abstention justifiée au prix d'une couverture réduite (`0.533` sur dev dans `EXP-D-018`).
-3. **QR3 (Transfert NLI multilingue vers affirmation tunisienne / preuve française)** : L'audit Gold A1 établit que le test officiel NLI V6 ne comporte aucune paire tunisienne ni bilingue `fr/ar`. Le protocole `EXP-C-012` est formalisé et prêt à être exécuté dès constitution d'un jeu de réécritures tunisiennes validé humainement dans le respect des droits des sources.
+3. **QR3 (Transfert NLI multilingue vers affirmation tunisienne / preuve française)** : Le test officiel NLI v3 reste FR/AR (56 paires). Sur le nouveau jeu humain d'EXP-C-012, Wiem rapporte une perte non établie en tunisien écrit en lettres arabes (affiné : −0,059 [−0,194 ; +0,064], n=46) et une perte établie en arabizi (−0,291, n=40). Les IC contenant zéro ne démontrent pas une équivalence. Résultats attribués à la PR #54, encore non fusionnée ; EXP-C-013 reste non mesurée.
 
 ### 7.2 Risques, éthique et conformité
 
 - **Traçabilité obligatoire** : le contrat `Verdict` interdit l'émission d'un verdict tranché sans citation issue du corpus retrouvé ; en cas de preuves absentes, contradictoires ou insuffisantes, le système bascule sur `preuves_insuffisantes`.
 - **Affichage honnête de l'incertitude** : aucune probabilité non calibrée n'est présentée comme une certitude statistique ; l'interface qualifie explicitement l'indicateur NLI (`EXP-D-021`) de score de classement non calibré.
 - **Sujets politiques et biais de sources** : le retrieval renvoie jusqu'à `5` passages et le gabarit déclenche une abstention en cas de conflit de polarité (`CONFLICT_MARGIN`). Les biais de concentration des sources (`tunifact.org` vs `nawaat.org`) et de domaines sont mesurés et documentés.
-- **Respect des CGU et données personnelles** : aucune donnée personnelle n'est stockée ni versionnée ; les corpus privés (TArC, Tunifact) restent hors dépôt GitHub et ne sont jamais transmis à des API tierces par les systèmes officiels (`LLM_ALLOW_EXTERNAL=0`, inférence locale via Ollama).
+- **Respect des CGU et données personnelles** : la configuration de démo bloque les appels LLM externes (`LLM_ALLOW_EXTERNAL=0`, Ollama local). Cela ne prouve pas l'absence de toute transmission historique : les envois externes déclarés pendant le développement et l'exposition de données sur des branches historiques sont documentés séparément et restent soumis aux décisions collectives. Ne pas republier de textes privés dans le rapport.
 
 ### 7.3 Limites actuelles et feuille de route Platinum
 
 Les principales limites identifiées par nos audits forment une feuille de route directe vers le palier **Platinum** :
-1. **Élargissement des jeux de test humains** : porter les verdicts de référence fact-checkers de `21` (Tunifact v1) vers un jeu **test v2** élargi (cible `100` affirmations équilibrées FR/AR/TN) et ajouter un sous-ensemble tunisien/cross-lingue annoté par deux humains pour mesurer `EXP-C-012` et `EXP-C-013`.
+1. **Élargissement des jeux de test humains** : porter les verdicts de référence fact-checkers de `21` (Tunifact v1) vers un nouveau test élargi (cible `100` affirmations FR/AR/TN, sans équilibre artificiel). EXP-C-012 est rapportée sur le nouveau jeu humain de #54 ; sa revue reste à terminer. EXP-C-013 et les paraphrases humaines du Model 1 restent non mesurées et nécessitent des jeux distincts admissibles.
 2. **Translittération arabizi → arabe** : aujourd'hui identifié avec une forte précision (`F1 = 0.94`), l'arabizi n'est pas encore translittéré, pénalisant le retrieval lexical et le NLI sur les rumeurs en latin tunisien.
 3. **Négatifs de presse pour MARBERTv2** : réentraîner la cascade tunisienne du Lot A2 avec des exemples négatifs de presse arabe standard afin de ramener les fausses alertes sous `1 %` tout en conservant un rappel dialectal proche de `0.90`.
 4. **Calibration probabiliste et évaluation avec des vérificateurs humains** : recalibrer l'incertitude NLI (`EXP-D-021`) par *temperature scaling* sur un jeu de calibration dédié, et mener une étude utilisateurs chronométrée (gain de temps et réduction des erreurs humaines face à un outil de vérification assistée).
