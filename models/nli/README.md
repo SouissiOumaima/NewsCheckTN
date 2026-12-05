@@ -74,7 +74,7 @@ les prédictions de la mesure unique d'EXP-C-011, ou n'utilisent que la val.
 | EXP-C-014 | biais par langue, source et sujet | **mesuré** (prédictions Silver relues) | aucun écart établi ; sujet confondu avec l'article (catégories du Lot A1 tirées des titres) |
 | EXP-C-015 | seuil d'abstention | **mesuré** (val seulement) | aucun seuil retenu (τ = 0) |
 | EXP-C-016 | inversions de polarité (supports ↔ refutes) | **mesuré** (prédictions Silver relues) | 1 inversion sur 10 erreurs (affiné), 1 sur 11 (zero-shot), 16 sur 30 (Bronze) ; descriptif seulement |
-| EXP-C-012 | transfert vers le tunisien | **mesuré** (mesure unique, 2026-12-01) | jeu réécrit à la main par l'équipe et vérifié (réécritures IA abandonnées) ; lettres arabes (46 paires) : perte non établie (affiné −0.059 [−0.194 ; +0.064], zero-shot +0.003) ; arabizi (40 paires) : perte établie (affiné −0.291 [−0.451 ; −0.139]) |
+| EXP-C-012 | transfert vers le tunisien | **mesuré** (mesure unique, 2026-12-01), sous réserve (transmissions du 01/12) | jeu réécrit à la main par l'équipe et vérifié (réécritures IA abandonnées) ; lettres arabes (46 paires) : aucune baisse établie, IC larges (affiné −0.059 [−0.194 ; +0.064], zero-shot +0.003) ; arabizi (40 paires) : perte établie (affiné −0.291 [−0.451 ; −0.139]) |
 | EXP-C-013 | robustesse aux paraphrases | **non mesuré** | paraphrases IA abandonnées ; pas de jeu humain avant le rapport, faute de temps ; protocole et script prêts |
 
 La mesure unique d'EXP-C-012 a été faite le 2026-12-01 (`python -X utf8 -m models.nli.gold_measure --exp tn`),
