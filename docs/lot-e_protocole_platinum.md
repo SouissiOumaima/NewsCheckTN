@@ -58,7 +58,8 @@ sur test. Une unique application au nouveau test gelé.
 
 Avant/après sur test : Brier binaire (0–1), ECE à 10 intervalles fixes, AUROC
 de l'erreur si les deux classes existent ; nombre d'observations hors domaine dev.
-Bootstrap apparié des différences calibré − brut (1 000 tirages, graine 20261205).
+Bootstrap apparié par article des différences calibré − brut (1 000 tirages,
+graine 20261205), en conservant ensemble les affirmations d'un même article.
 Les IC sur petit effectif restent fragiles. Le Brier est le critère principal :
 une éventuelle adoption nécessite une amélioration dont l'IC95 est entièrement
 négatif, revue du diagramme de fiabilité et accord du Lot D/équipe.

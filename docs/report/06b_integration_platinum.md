@@ -1,0 +1,53 @@
+# Lot E — dossier de préparation Platinum
+
+Achref Chabene — 05/12/2026. **Préparation technique ; validation Platinum non acquise.**
+
+## Contribution disponible
+
+Le pipeline intégré expose les composants, les citations, les latences et les
+replis. La démo Falcon locale et l'audit Gold restent documentés séparément.
+L'outil `evaluation.platinum` ajoute deux possibilités hors ligne sans changer
+l'API, les modèles ou l'affichage de confiance :
+
+1. Ajuster sur dev un calibrateur isotone de l'indicateur d'erreur du verdict,
+   l'appliquer au test indépendant et comparer ECE/Brier/AUROC avec IC appariés
+   par article. Contrôles de séparation, de configuration et de valeurs.
+2. Préparer un planning contrebalancé, puis analyser les temps et erreurs
+   réellement observés chez des vérificateurs humains, avec IC par participant.
+   Contrôle des observations manquantes, doublons et déviations du planning.
+
+Les tests utilisent exclusivement des cas fictifs. Ils vérifient le logiciel,
+pas l'utilité de NewsCheck ni la fiabilité de Falcon.
+
+## Registre des preuves à compléter
+
+| Attendu | Preuve à joindre | État au 05/12 |
+|---|---|---|
+| Jeu FR/AR/TN publié | URL de diffusion, licence autorisée, Data Card, guide, annotations/arbitrages, SHA-256 | Non établi |
+| Calibration de l'incertitude | Données dev/test figées, manifeste, Brier/ECE avant-après, IC, décision Lot D/équipe | Non mesurée par ce dossier |
+| Étude d'utilité | Participants et protocole validés, observations réelles, temps/erreurs et IC, écarts documentés | Non réalisée |
+| Généralisation | Jeu indépendant et mesure unique après gel, limites et comparaison | À confirmer/exécuter |
+| Module quantique (grille commune) | Périmètre confirmé et comparaison s'il est applicable | À attribuer avec l'encadrante |
+| Rapport atelier | Problématique, travaux liés, données/licences, méthode, résultats, discussion, limites, reproductibilité | Dossier préparé, résultats absents non remplacés |
+
+Le score de confiance Model 1 et l'incertitude NLI du verdict ne sont pas le même
+objet. Un audit ECE descriptif ne suffit pas à déclarer le système calibré.
+Le temps de réponse du serveur ne mesure pas à lui seul le temps gagné par un humain.
+Un test synthétique ou une vidéo de démonstration ne remplace pas une étude d'utilité.
+
+## Conditions de clôture côté Achref
+
+- Faire relire le dossier Gold Model 1 (#55), sans effacer les limites restantes.
+- Fixer avec Hadil les entrées et la configuration de calibration ; recevoir les
+  fichiers privés autorisés après gel, exécuter la mesure une seule fois sur le nouveau test.
+- Organiser les sessions réelles avec le coordinateur, préserver l'indépendance
+  des références et archiver les observations privées avec leurs empreintes.
+- Intégrer les seuls agrégats validés au rapport ; décrire explicitement tout
+  élément non mesuré, échec de calibration ou absence de gain d'utilité.
+- Obtenir l'accord de diffusion et la relecture scientifique collective ; publier
+  seulement les ressources dont les droits sont établis.
+
+Protocole : [lot-e_protocole_platinum.md](../lot-e_protocole_platinum.md).
+Commandes et message de coordination : [mode d'emploi](../lot-e_platinum_mode_emploi.md).
+
+Le présent document ne prétend pas que ces dépendances ont été remplies.

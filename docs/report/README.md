@@ -14,4 +14,5 @@ Documents consolidés :
 - **Rapport final consolidé (12–15 pages)** : [rapport_final_newscheck_tn.md](rapport_final_newscheck_tn.md)
 - Section détaillée Lot A2 : [02b_normalisation_lot-a2.md](02b_normalisation_lot-a2.md)
 - Section détaillée Lot E : [06_integration_audit_lot-e_gold.md](06_integration_audit_lot-e_gold.md)
+- Préparation Platinum Lot E (mesures en attente) : [06b_integration_platinum.md](06b_integration_platinum.md)
 - Scénario de démonstration : [démo en 75 secondes](../lot-e_demo_gold_75s.md)
