@@ -109,7 +109,7 @@ def calibration_audit(rows, repetitions=1000):
     for index, row in enumerate(test):
         clusters.setdefault(row["article"], []).append(index)
     article_ids = sorted(clusters)
-    for _ in range(repetitions):
+    for _ in range(repetitions if len(article_ids) >= 2 else 0):
         sampled_articles = rng.choices(article_ids, k=len(article_ids))
         indices = [i for article in sampled_articles for i in clusters[article]]
         e = [errors[i] for i in indices]
@@ -131,11 +131,15 @@ def calibration_audit(rows, repetitions=1000):
         "raw_test": before,
         "calibrated_test": after,
         "difference_calibrated_minus_raw": {
-            key: {"value": after[key] - before[key], "ci95": interval(vals)}
+            key: {"value": after[key] - before[key], "ci95": interval(vals) if vals else None}
             for key, vals in differences.items()
         },
         "bootstrap": {"repetitions": repetitions, "seed": SEED, "unit": "article"},
-        "limitations": ["petit test : IC fragiles", "audit de doublons sémantiques séparé requis"],
+        "limitations": [
+            "petit test : IC fragiles",
+            "IC non estimables avec un seul article test",
+            "audit de doublons sémantiques séparé requis",
+        ],
     }
 
 

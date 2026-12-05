@@ -61,6 +61,7 @@ de l'erreur si les deux classes existent ; nombre d'observations hors domaine de
 Bootstrap apparié par article des différences calibré − brut (1 000 tirages,
 graine 20261205), en conservant ensemble les affirmations d'un même article.
 Les IC sur petit effectif restent fragiles. Le Brier est le critère principal :
+avec un seul article test, aucun IC n'est estimé et aucune adoption n'est établie.
 une éventuelle adoption nécessite une amélioration dont l'IC95 est entièrement
 négatif, revue du diagramme de fiabilité et accord du Lot D/équipe.
 Sinon conserver l'indicateur non calibré et rapporter le résultat négatif.
@@ -84,6 +85,12 @@ plus NewsCheck). Même limite de temps, même matériel, même définition du d�
 et de la fin ; cas d'entraînement séparés, résultat de référence caché. Les humains
 peuvent utiliser NewsCheck seulement dans la condition assistée ; aucune autre IA
 ne réalise leur décision ou leur annotation.
+
+Préchauffer l'API et les modèles avec un cas d'entraînement distinct avant chaque
+session ; fixer cette règle avant le gel. Le temps de vérification inclut les
+attentes du système pendant le cas, mais pas l'installation initiale. Archiver
+la configuration et les incidents ; ne pas soustraire après coup une latence
+défavorable à la condition assistée.
 
 Plan contrebalancé à taille paire : chaque participant voit chaque cas **une fois**.
 Chaque cas apparaît dans les deux conditions chez des participants différents.

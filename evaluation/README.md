@@ -1,6 +1,6 @@
 # `evaluation/` — Lot E : Évaluation & tableau de bord (utilisé par tous)
 
-**Responsable : Membre 6 · Branche : `lot-e-integration`** — chaque lot y dépose ses résultats.
+**Responsable : Achref · Lot E** — chaque lot y dépose ses résultats agrégés validés.
 
 ## Rôle
 - `metrics.py` : métriques **communes** pour que tous les lots se comparent de la même manière

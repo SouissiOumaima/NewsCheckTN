@@ -69,6 +69,16 @@ def test_abstention_is_compared_to_reference_and_clipping_is_counted():
     assert calibration_audit(rows, repetitions=20) == result
 
 
+def test_single_test_article_does_not_produce_a_misleading_degenerate_interval():
+    rows = calibration_rows()
+    for row in rows:
+        if row["split"] == "test":
+            row["article_id"] = "only-test-article"
+    result = calibration_audit(rows, repetitions=20)
+    assert result["n_test_articles"] == 1
+    assert all(v["ci95"] is None for v in result["difference_calibrated_minus_raw"].values())
+
+
 def study_fixture():
     schedule = make_schedule(["p1", "p2", "p3", "p4"], ["c1", "c2", "c3", "c4"])
     observations = [
