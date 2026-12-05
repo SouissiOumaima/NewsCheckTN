@@ -38,7 +38,7 @@ Le mode JSON de Falcon dépend de la PR #33. Définir `LLM_RESPONSE_FORMAT=json`
 |---|---|---|
 | API NLI #39, f1c28db | 15 tests API ; suite hors slow : 695 réussis, 77 désélectionnés, 6 échecs attendus ; Ruff et CI OK | Pas de mesure GPU ni de benchmark de latence réelle |
 | Affichage Falcon #41, 4c07584 | 26 tests API et sélecteur ; contrôles JavaScript du rendu, des replis et de l'échappement ; Ruff et CI OK | Modèles réels non exécutés dans cette vérification |
-| Gold NLI #34, b8483d0 | Bug de changement de moteur identifié puis corrigé ; deux tests de non-régression ; PR fusionnée | EXP-C-012/013 restent hors évaluation |
+| Gold NLI #34, b8483d0 | Bug de changement de moteur identifié puis corrigé ; deux tests de non-régression ; PR fusionnée | Anciens jeux IA EXP-C-012/013 hors évaluation ; nouveau jeu humain EXP-C-012 rapporté dans #54, non fusionnée ; EXP-C-013 non mesurée |
 | Livraisons des autres lots | Reviews de code et contrôles ciblés documentés dans les PR | Une review ne certifie pas une expérience privée non reproduite |
 
 Ces nombres sont rattachés à des branches et commits précis. Ils ne sont pas additionnés et ne décrivent pas le total de tests du futur `main`. Les tests avec générateurs fictifs vérifient les contrats, les refus et les replis ; ils ne prouvent ni la qualité des preuves ni la fidélité d'un modèle réel.
@@ -87,7 +87,18 @@ Les 540 textes P061–P600 sont synthétiques, générés avec ChatGPT puis anno
 
 Les corpus, traces et annotations restent hors des ajouts de cette contribution ; les démonstrations ne doivent pas servir à republier des passages privés. L'exposition signalée sur des branches historiques doit être traitée collectivement et ne peut pas être considérée résolue par une simple mise à jour documentaire.
 
-Les réécritures NLI EXP-C-012/013 restent suspendues jusqu'à la décision avec l'encadrante. Leurs protocoles ne sont pas présentés comme des résultats mesurés. Les arbitrages A1 ouverts et la traçabilité des annotations initiales restent distincts d'une approbation technique de PR.
+Les anciens jeux NLI générés par IA pour EXP-C-012/013 restent hors évaluation.
+Selon la confirmation de Wiem, un accord d'équipe du 01/12 concerne un nouveau
+jeu écrit à la main et vérifié par une autre personne. EXP-C-012 a été mesurée
+une seule fois sur ce nouveau jeu ; la PR #54 est encore brouillon et non
+fusionnée au 05/12. Elle rapporte une perte non établie en lettres arabes
+(affiné : −0,059 [−0,194 ; +0,064], n=46), sans preuve d'équivalence, et une perte
+établie en arabizi (−0,291, n=40). Le contrôle tag_lang de 47,8 % signalé par
+Wiem reste une limite distincte de la performance NLI. EXP-C-013 reste non mesurée.
+Le Lot E ne relance aucune mesure et n'atteste pas une validation humaine par
+Achref. Les transmissions externes déclarées dans #54, les arbitrages A1 ouverts
+et la traçabilité des annotations initiales restent distincts de la revue technique.
+Les paraphrases humaines Model 1 restent non mesurées : ce sont deux modèles différents.
 
 L'arabizi n'est pas translittéré (MODEL_CARD du Lot A2, section 5). Les cas tf-c11 et tf-c19, dont les citations sont toutes hors sujet dans l'audit, sont en arabizi ; cela ne démontre pas une causalité. Le système peut encore filtrer à tort une phrase en arabizi, produire un verdict avec des citations peu pertinentes, ou échouer à s'abstenir. Les scores et comparaisons par langue doivent être accompagnés de leurs effectifs. L'incertitude affichée n'est pas une probabilité calibrée.
 
