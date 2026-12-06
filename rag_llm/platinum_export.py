@@ -130,10 +130,35 @@ def check(rows: list[dict]) -> None:
     ids = [r["id"] for r in rows]
     if len(ids) != len(set(ids)):
         raise SystemExit("Identifiants en double entre dev et test.")
-    dev = {r["article_id"] for r in rows if r["split"] == "dev"}
-    test = {r["article_id"] for r in rows if r["split"] == "test"}
+    dev = set().union(*(sources_of(r["article_id"]) for r in rows if r["split"] == "dev"))
+    test = set().union(*(sources_of(r["article_id"]) for r in rows if r["split"] == "test"))
     if dev & test:
-        raise SystemExit(f"Articles communs à dev et test : {sorted(dev & test)}")
+        raise SystemExit(f"Sources communes à dev et test : {sorted(dev & test)}")
+
+
+def sources_of(group: str) -> set[str]:
+    """Sources atomiques d'un groupe composite (« tunifact-1+tunifact-2 »)."""
+    return set(group.split("+"))
+
+
+def write_exports(rows: list[dict], manifest: dict, csv_path: Path) -> Path:
+    """Écrit le CSV puis son manifeste sans jamais écraser un export figé existant."""
+    man = csv_path.with_suffix(".manifest.json")
+    existing = [p for p in (csv_path, man) if p.exists()]
+    if existing:
+        raise SystemExit(
+            f"Export déjà présent, non écrasé : {[str(p) for p in existing]} "
+            "(choisir une nouvelle version ou un autre --output)"
+        )
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("x", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=HEADER, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    manifest = {**manifest, "csv": csv_path.name, "csv_sha256": sha256(csv_path)}
+    with man.open("x", encoding="utf-8") as f:
+        f.write(json.dumps(manifest, ensure_ascii=False, indent=2))
+    return man
 
 
 def sha256(path: Path) -> str:
@@ -174,18 +199,10 @@ def main() -> None:
         }
     check(rows)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=HEADER, lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
-
     manifest = {
         "date": date.today().isoformat(),
         "commit": commit(),
         "configuration": CONFIGURATION,
-        "csv": args.output.name,
-        "csv_sha256": sha256(args.output),
         "sources": sources,
         "population": (
             "verdicts Falcon enregistrés (graine 42) dont les passages cités sont retrouvés "
@@ -213,8 +230,7 @@ def main() -> None:
             "aucune nouvelle génération ni nouveau réglage",
         ],
     }
-    man = args.output.with_suffix(".manifest.json")
-    man.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    man = write_exports(rows, manifest, args.output)
     for split, s in sources.items():
         print(
             f"{split:<5} {s['n']:>3} verdicts, {s['erreurs']:>2} erreurs, "
