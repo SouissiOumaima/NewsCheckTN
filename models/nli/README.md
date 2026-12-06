@@ -74,18 +74,16 @@ les prédictions de la mesure unique d'EXP-C-011, ou n'utilisent que la val.
 | EXP-C-014 | biais par langue, source et sujet | **mesuré** (prédictions Silver relues) | aucun écart établi ; sujet confondu avec l'article (catégories du Lot A1 tirées des titres) |
 | EXP-C-015 | seuil d'abstention | **mesuré** (val seulement) | aucun seuil retenu (τ = 0) |
 | EXP-C-016 | inversions de polarité (supports ↔ refutes) | **mesuré** (prédictions Silver relues) | 1 inversion sur 10 erreurs (affiné), 1 sur 11 (zero-shot), 16 sur 30 (Bronze) ; descriptif seulement |
-| EXP-C-012 | transfert vers le tunisien | **protocole seulement**, non mesuré | réécritures générées par IA ; décision de l'équipe du 2026-11-22 (Achref) : « non à ce stade », en attente de la vérification des droits Tunifact (PR #37) et des conditions du service externe ; réécritures hors de toute évaluation ; fichier non figé |
-| EXP-C-013 | robustesse aux paraphrases | **protocole seulement**, non mesuré | paraphrases générées par IA ; même décision du 2026-11-22 : « non à ce stade » ; paraphrases hors de toute évaluation ; fichier non figé |
+| EXP-C-012 | transfert vers le tunisien | **mesuré** (mesure unique, 2026-12-01), sous réserve (transmissions du 01/12) | jeu réécrit à la main par l'équipe et vérifié (réécritures IA abandonnées) ; lettres arabes (46 paires) : aucune baisse établie, IC larges (affiné −0.059 [−0.194 ; +0.064], zero-shot +0.003) ; arabizi (40 paires) : perte établie (affiné −0.291 [−0.451 ; −0.139]) |
+| EXP-C-013 | robustesse aux paraphrases | **non mesuré** | paraphrases IA abandonnées ; pas de jeu humain avant le rapport, faute de temps ; protocole et script prêts |
 
-La mesure unique d'EXP-C-012 et d'EXP-C-013 est préparée, mais pas lancée ; elle reste une suite
-possible seulement si l'équipe donne son accord :
-`python -X utf8 -m models.nli.gold_measure --exp tn|paraphrases --dry-run`. Le script refuse
-tant que le fichier n'est pas figé (SHA-256 reporté dans le code) et que le vérificateur est vide
-(sauf `--exploratoire`), et il refuse une seconde exécution.
+La mesure unique d'EXP-C-012 a été faite le 2026-12-01 (`python -X utf8 -m models.nli.gold_measure --exp tn`),
+sur un fichier gelé dont le SHA-256 a été noté avant la mesure. Celle d'EXP-C-013 reste préparée,
+non lancée (`--exp paraphrases`).
 
 ## Limites (chiffrées)
 
-Chiffres tirés d'`experiments.md` (EXP-C-011, EXP-C-014, EXP-C-015, EXP-C-016) :
+Chiffres tirés d'`experiments.md` (EXP-C-011, EXP-C-012, EXP-C-014, EXP-C-015, EXP-C-016) :
 
 - **Petit test** : 56 paires (25 fr, 31 ar, **0 tunisien**) ; IC 95 % de la macro-F1 du modèle
   affiné [0.689 ; 0.905], soit une largeur d'environ 0.22.
@@ -108,10 +106,10 @@ Chiffres tirés d'`experiments.md` (EXP-C-011, EXP-C-014, EXP-C-015, EXP-C-016) 
   un assistant IA (5 catégories changées sur 22) ; un seul annotateur, sans second avis. Les
   28 erreurs de l'ablation (28 des 50 analysées) restent **proposées par l'assistant (Claude),
   non validées**.
-- **Tunisien et paraphrases** (EXP-C-012, EXP-C-013) : jeux générés par IA, non mesurés ; l'équipe
-  a répondu « non à ce stade » le 2026-11-22 (droits Tunifact, PR #37, et conditions du service
-  externe à vérifier) : le transfert vers le tunisien et la robustesse aux paraphrases restent
-  donc sans mesure.
+- **Tunisien** (EXP-C-012) : 46 paires gardées en lettres arabes et 40 en arabizi, réécrites et
+  vérifiées en une soirée par l'équipe ; IC larges : une perte non établie en lettres arabes ne
+  prouve pas l'absence de perte ; `tag_lang` ne reconnaît comme tunisiennes que 48 % des réécritures
+  en lettres arabes (100 % en arabizi). **Paraphrases** (EXP-C-013) : non mesurées.
 - **Corpus v3**, pas v4 (règle du 2026-11-10).
 
 ## Lancer
