@@ -1,6 +1,6 @@
 # Lot E — dossier de préparation Platinum
 
-Achref (Lot E) — 05/12/2026. **Préparation technique ; validation Platinum non acquise.**
+Achref (Lot E) — version du 05/12/2026, complément du 06/12/2026. **Préparation technique ; validation Platinum non acquise.**
 
 ## Contribution disponible
 
@@ -10,7 +10,7 @@ L'outil `evaluation.platinum` ajoute deux possibilités hors ligne sans changer
 l'API, les modèles ou l'affichage de confiance :
 
 1. Ajuster sur dev un calibrateur isotone de l'indicateur d'erreur du verdict,
-   l'appliquer au test indépendant et comparer ECE/Brier/AUROC avec IC appariés
+   l'appliquer à un test séparé et comparer ECE/Brier/AUROC avec IC appariés
    par article. Contrôles de séparation, de configuration et de valeurs.
 2. Préparer un planning contrebalancé, puis analyser les temps et erreurs
    réellement observés chez des vérificateurs humains, avec IC par participant.
@@ -23,6 +23,26 @@ sans afficher les références. Il n'inclut aucun participant ni cas réel par d
 Les observations non terminées explicites sont comptées comme échecs de tâche,
 séparément des verdicts faux. Une observation absente n'est pas supprimée silencieusement.
 Le bootstrap par participant ignore la variance entre cas et reste fragile avec 4 personnes.
+
+## Précisions de calibration communiquées par Hadil (06/12)
+
+Les sorties annoncées par le Lot D comprennent le dev et **Tunifact test v1**,
+déjà utilisé au Silver et au Gold. Toute calibration évaluée sur ce test sera
+**descriptive**, pas une nouvelle validation indépendante Platinum. Cette
+qualification doit accompagner le JSON de résultats et les tableaux du rapport ;
+le nom de fichier « test » ne prouve pas son caractère inédit.
+
+Hadil indique un dev de **30 verdicts**, avec des incertitudes souvent à 0 ou 1.
+Un calibrateur isotone sur un si petit ensemble risque d'être très grossier :
+décrire le nombre de valeurs distinctes et les points/plateaux réellement ajustés,
+sans prétendre à une estimation fine de probabilité. Aucune forme de calibrateur
+ni aucun résultat réel n'est constaté ici tant que le CSV n'a pas été traité.
+
+L'outil Lot E utilise **ECE à 10 intervalles fixes**. EXP-D-021 rapporte une
+ECE à **5 intervalles**, dont 0,33 sur son test. Ces deux chiffres ne sont pas
+directement comparables : toujours préciser le nombre d'intervalles, la cible
+et la population. La comparaison avant/après doit utiliser les mêmes observations
+et la même définition ; ne pas attribuer au calibrateur un gain causé par le binning.
 
 ## Registre des preuves à compléter
 
@@ -42,7 +62,7 @@ Un test synthétique ou une vidéo de démonstration ne remplace pas une étude 
 
 ## Conditions de clôture côté Achref
 
-- Faire relire le dossier Gold Model 1 (#55), sans effacer les limites restantes.
+- Conserver les limites du dossier Gold Model 1 (#55 désormais fusionnée), sans les déclarer résolues.
 - Fixer avec Hadil les entrées et la configuration de calibration ; recevoir les
   fichiers privés autorisés après gel, exécuter la mesure une seule fois sur le nouveau test.
 - Organiser les sessions réelles avec le coordinateur, préserver l'indépendance

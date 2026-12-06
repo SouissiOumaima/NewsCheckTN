@@ -13,7 +13,7 @@ comparé : confirmer avec l'encadrante son périmètre applicable et son respons
 
 | Élément | État / responsabilité |
 |---|---|
-| Audit Model 1, EXP-C-018 | PR #55 ouverte au 05/12 ; relecture Oumaima/Wiem attendue ; limites Gold toujours visibles |
+| Audit Model 1, EXP-C-018 | PR #55 fusionnée après relectures Oumaima/Wiem ; limites Gold toujours visibles |
 | Calibration de l'incertitude du verdict | Outil hors ligne préparé par Achref ; sorties dev/test de Hadil requises ; non mesurée |
 | Étude d'utilité | Plan et outils préparés par Achref ; participants et sessions réelles requis ; non réalisée |
 | Jeu trilingue diffusable | Autorisations, double annotation et gel à coordonner A1/équipe ; aucune publication autorisée par ce protocole |

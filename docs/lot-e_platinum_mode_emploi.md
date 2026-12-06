@@ -13,6 +13,13 @@ manifeste (commit, corpus, modèles, prompt, graines, éventuels replis) et réf
 validées. Dev sert au calibrateur ; le nouveau test reste inaccessible jusqu'au gel.
 Un résultat historique descriptif ne remplace pas ce nouveau test.
 
+Pour le CSV annoncé par Hadil (dev + Tunifact test v1), préciser dans tout bilan
+et tout JSON associé : **test historique déjà utilisé, analyse descriptive**.
+Le dev annoncé contient 30 verdicts et peu de niveaux d'incertitude ; rapporter
+les points/plateaux obtenus plutôt qu'une précision probabiliste non démontrée.
+ECE de cet outil = **10 intervalles** ; EXP-D-021 utilisait **5 intervalles** :
+ne pas comparer directement les deux valeurs comme un gain de calibration.
+
 En-tête CSV, sans textes :
 
 ```csv
