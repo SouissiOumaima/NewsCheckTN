@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<title>NewsCheck TN - Étude d’utilité</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5f8;color:#18324c;font:18px/1.6 system-ui,sans-serif}main{max-width:900px;margin:36px auto;padding:0 22px}.eyebrow{color:#087f8c;text-transform:uppercase;letter-spacing:2px;font-size:13px;font-weight:700}h1{line-height:1.15;font-size:36px;margin:12px 0 22px}section{background:white;border:1px solid #d9e3e9;border-radius:16px;padding:26px;margin:20px 0}button,.link{background:#087f8c;color:white;border:0;border-radius:9px;padding:12px 18px;font:600 16px system-ui;cursor:pointer;display:inline-block;text-decoration:none}button:disabled{opacity:.4;cursor:default}button.secondary{background:#e7eef2;color:#18324c}button.warn{background:#834e17}input,select,textarea{font:inherit;max-width:100%}select,textarea{width:100%;padding:10px;border:1px solid #9eafb9;border-radius:8px}textarea{min-height:70px}label{display:block;margin:12px 0}.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.badge{font-size:14px;background:#e5f3f4;color:#075b64;border-radius:22px;padding:6px 12px}.clock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}#claim{font-size:24px;line-height:1.6;white-space:pre-wrap;margin:22px 0}#notice,#error{white-space:pre-wrap}#error{color:#9d2c23;font-weight:600}.muted{color:#617180;font-size:15px}[hidden]{display:none!important}#over{color:#9d4b12;font-weight:600}
+</style></head><body><main>
+<div class="eyebrow">NewsCheck TN / étude d’utilité / fichier local</div>
+<h1>Vérifier, décider, puis enregistrer.</h1>
+<p class="muted">Rien n’est envoyé automatiquement. Aucune référence ni réponse d’un autre participant n’est incluse.</p>
+<section id="setup"><h2>Avant de commencer</h2>
+<p>Utilisez seulement votre fiche attribuée. Ne consultez pas les cas à l’avance. En mode manuel : recherche habituelle, sans IA. En mode assisté : mêmes moyens, plus NewsCheck. La décision finale vous appartient.</p>
+<p>Deux exemples d’entraînement distincts doivent avoir été réalisés avec le coordinateur. Le budget de 4 minutes par cas est indicatif ; un dépassement reste chronométré. Ne fabriquez pas de réponse si vous abandonnez.</p>
+<label>Fiche personnelle JSON <input id="load" type="file" accept=".json"></label>
+<label><input type="checkbox" id="consent"> Je participe volontairement, j’ai reçu les consignes et je n’ai pas vu ces cas auparavant.</label>
+<p class="muted">Ne rechargez pas la page pendant un cas. Pour une pause, terminez le cas puis exportez la sauvegarde. Une interruption pendant un cas doit être signalée au coordinateur.</p>
+<div id="notice" role="status"></div></section>
+<p id="error" role="alert"></p>
+<section id="task" hidden><div class="toolbar"><span class="badge" id="progress"></span><span class="badge" id="condition"></span><span class="clock" id="clock">00:00</span></div>
+<p id="over" hidden>Budget indicatif dépassé : le temps continue. Vous pouvez rendre votre décision ou signaler un cas non terminé.</p>
+<div id="claim" dir="auto">Le texte apparaîtra au démarrage.</div>
+<button id="start">Démarrer le cas</button>
+<div id="answer" hidden><div class="toolbar"><button class="secondary" id="copy">Copier l’affirmation</button><a class="link" id="open" href="http://127.0.0.1:8000/app/" target="_blank" rel="noopener noreferrer" hidden>Ouvrir NewsCheck</a></div>
+<label>Votre décision<select id="prediction"><option value="">Choisir une réponse</option><option>VRAI</option><option>FAUX</option><option>TROMPEUR</option><option>PREUVES_INSUFFISANTES</option></select></label>
+<label>Incident ou commentaire facultatif<textarea id="comment" maxlength="1000" placeholder="Ne saisissez aucune donnée personnelle."></textarea></label>
+<div class="toolbar"><button id="finish">Enregistrer ma décision</button><button class="warn" id="unfinished">Cas non terminé</button></div></div></section>
+<section id="done" hidden><h2>Merci, votre parcours est terminé.</h2><p>Exportez le CSV et remettez-le au coordinateur par le canal privé prévu. Aucun score ni corrigé n’est affiché.</p></section>
+<section><div class="toolbar"><button id="export" class="secondary" disabled>Exporter le CSV</button><button id="backup" class="secondary" disabled>Sauvegarder pour reprendre</button></div><p class="muted">Les exports partiels sont identifiés ; leur analyse comme étude complète sera refusée. Pour reprendre, rechargez votre sauvegarde JSON après la pause.</p></section>
+</main><script src="app.js"></script></body></html>
